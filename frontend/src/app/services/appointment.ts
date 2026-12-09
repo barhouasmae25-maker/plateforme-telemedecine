@@ -34,6 +34,7 @@ export interface PatientAppointment {
   reason: string | null;
   status: string;
   createdAt: string;
+  cancellationReason: string | null;
 }
 
 // ===============================
@@ -89,7 +90,6 @@ export class AppointmentService {
 
   private readonly http = inject(HttpClient);
 
-  // Authentication headers
   private getHeaders(): HttpHeaders {
     const token = localStorage.getItem('auth_token');
 
@@ -99,11 +99,8 @@ export class AppointmentService {
     });
   }
 
-  // =================================
   // PATIENT METHODS
-  // =================================
 
-  // Liste des médecins disponibles
   getAvailableDoctors(): Observable<AvailableDoctor[]> {
     return this.http.get<AvailableDoctor[]>(
       `${API_URL}/doctors`,
@@ -111,7 +108,6 @@ export class AppointmentService {
     );
   }
 
-  // Réserver un rendez-vous
   createAppointment(
     data: CreateAppointmentRequest
   ): Observable<CreateAppointmentResponse> {
@@ -122,7 +118,6 @@ export class AppointmentService {
     );
   }
 
-  // Consulter mes rendez-vous
   getMyAppointments(): Observable<PatientAppointment[]> {
     return this.http.get<PatientAppointment[]>(
       `${API_URL}/patient/appointments`,
@@ -130,7 +125,6 @@ export class AppointmentService {
     );
   }
 
-  // Annuler un rendez-vous
   cancelAppointment(
     appointmentId: number,
     reason: string | null
@@ -142,11 +136,8 @@ export class AppointmentService {
     );
   }
 
-  // =================================
   // DOCTOR METHODS
-  // =================================
 
-  // Consulter les rendez-vous reçus par le médecin
   getDoctorAppointments(): Observable<DoctorAppointment[]> {
     return this.http.get<DoctorAppointment[]>(
       `${API_URL}/doctor/appointments`,
@@ -154,7 +145,6 @@ export class AppointmentService {
     );
   }
 
-  // Accepter ou refuser un rendez-vous
   updateAppointmentStatus(
     appointmentId: number,
     status: 'Confirmed' | 'Rejected'
@@ -170,5 +160,4 @@ export class AppointmentService {
       { headers: this.getHeaders() }
     );
   }
-
 }

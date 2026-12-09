@@ -1,3 +1,5 @@
+
+using System.Data;
 using Microsoft.EntityFrameworkCore;
 using Telemedecine.Api.Data;
 using Telemedecine.Api.DTOs;
@@ -10,17 +12,25 @@ public class PatientAppointmentService : IPatientAppointmentService
 {
     private readonly AppDbContext _db;
 
+    // Espaces de verrous différents pour médecins et patients.
+    private const int DoctorLockNamespace = 74101;
+    private const int PatientLockNamespace = 74102;
+
     public PatientAppointmentService(AppDbContext db)
     {
         _db = db;
     }
+
+    // =========================================
+    // CREATE APPOINTMENT
+    // =========================================
 
     public async Task<(bool Succeeded, int StatusCode, string Message,
         PatientAppointmentResponse? Data)> CreateAsync(
         string userId,
         CreateAppointmentRequest request)
     {
-        // 1. Vérifier le profil Patient
+        // 1. Vérifier le patient
         var patient = await _db.Patients
             .FirstOrDefaultAsync(p => p.UserId == userId);
 
@@ -66,14 +76,26 @@ public class PatientAppointmentService : IPatientAppointmentService
                 "Médecin introuvable ou non approuvé.", null);
         }
 
-        // 4. Vérifier la disponibilité du médecin
+        // 4. Démarrer une transaction
+        await using var transaction =
+            await _db.Database.BeginTransactionAsync(
+                IsolationLevel.ReadCommitted);
+
+        // 5. Verrouiller le médecin
+        await _db.Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT pg_advisory_xact_lock({DoctorLockNamespace}, {doctor.Id})");
+
+        // 6. Verrouiller le patient
+        await _db.Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT pg_advisory_xact_lock({PatientLockNamespace}, {patient.Id})");
+
+        // 7. Vérifier les conflits du médecin
         var doctorConflict = await _db.Appointments.AnyAsync(a =>
             a.DoctorId == doctor.Id &&
             (a.Status == AppointmentStatus.Pending ||
              a.Status == AppointmentStatus.Confirmed) &&
             startAt < a.EndAt &&
-            endAt > a.StartAt
-        );
+            endAt > a.StartAt);
 
         if (doctorConflict)
         {
@@ -82,14 +104,13 @@ public class PatientAppointmentService : IPatientAppointmentService
                 null);
         }
 
-        // 5. Vérifier la disponibilité du patient
+        // 8. Vérifier les conflits du patient
         var patientConflict = await _db.Appointments.AnyAsync(a =>
             a.PatientId == patient.Id &&
             (a.Status == AppointmentStatus.Pending ||
              a.Status == AppointmentStatus.Confirmed) &&
             startAt < a.EndAt &&
-            endAt > a.StartAt
-        );
+            endAt > a.StartAt);
 
         if (patientConflict)
         {
@@ -98,7 +119,7 @@ public class PatientAppointmentService : IPatientAppointmentService
                 null);
         }
 
-        // 6. Créer le rendez-vous
+        // 9. Créer le rendez-vous
         var appointment = new Appointment
         {
             PatientId = patient.Id,
@@ -114,7 +135,10 @@ public class PatientAppointmentService : IPatientAppointmentService
 
         await _db.SaveChangesAsync();
 
-        // 7. Retourner le rendez-vous créé
+        // 10. Valider la transaction
+        await transaction.CommitAsync();
+
+        // 11. Retourner la réponse
         var response = new PatientAppointmentResponse(
             appointment.Id,
             doctor.Id,
@@ -125,13 +149,18 @@ public class PatientAppointmentService : IPatientAppointmentService
             appointment.EndAt,
             appointment.Reason,
             appointment.Status.ToString(),
-            appointment.CreatedAt
+            appointment.CreatedAt,
+            appointment.CancellationReason
         );
 
         return (true, 201,
             "Votre demande de rendez-vous a été envoyée.",
             response);
     }
+
+    // =========================================
+    // GET MY APPOINTMENTS
+    // =========================================
 
     public async Task<List<PatientAppointmentResponse>>
         GetMyAppointmentsAsync(string userId)
@@ -143,6 +172,7 @@ public class PatientAppointmentService : IPatientAppointmentService
             return new List<PatientAppointmentResponse>();
 
         var appointments = await _db.Appointments
+            .AsNoTracking()
             .Include(a => a.Doctor)
             .ThenInclude(d => d.User)
             .Where(a => a.PatientId == patient.Id)
@@ -160,43 +190,66 @@ public class PatientAppointmentService : IPatientAppointmentService
                 a.EndAt,
                 a.Reason,
                 a.Status.ToString(),
-                a.CreatedAt
+                a.CreatedAt,
+                a.CancellationReason
             )
         ).ToList();
     }
 
+    // =========================================
+    // CANCEL APPOINTMENT
+    // =========================================
 
     public async Task<(bool Succeeded, int StatusCode, string Message)>
-    CancelAsync(string userId, int appointmentId, string? reason)
-{
-    var patient = await _db.Patients
-        .FirstOrDefaultAsync(p => p.UserId == userId);
-
-    if (patient == null)
-        return (false, 404, "Profil patient introuvable.");
-
-    var appointment = await _db.Appointments
-        .FirstOrDefaultAsync(a =>
-            a.Id == appointmentId &&
-            a.PatientId == patient.Id);
-
-    if (appointment == null)
-        return (false, 404, "Rendez-vous introuvable.");
-
-    if (appointment.Status != AppointmentStatus.Pending &&
-        appointment.Status != AppointmentStatus.Confirmed)
+        CancelAsync(
+            string userId,
+            int appointmentId,
+            string? reason)
     {
-        return (false, 400,
-            "Ce rendez-vous ne peut plus être annulé.");
+        // 1. Vérifier le patient
+        var patient = await _db.Patients
+            .FirstOrDefaultAsync(p => p.UserId == userId);
+
+        if (patient is null)
+            return (false, 404, "Profil patient introuvable.");
+
+        // 2. Vérifier que le rendez-vous appartient au patient
+        var appointment = await _db.Appointments
+            .FirstOrDefaultAsync(a =>
+                a.Id == appointmentId &&
+                a.PatientId == patient.Id);
+
+        if (appointment is null)
+            return (false, 404, "Rendez-vous introuvable.");
+
+        // 3. Vérifier le statut
+        if (appointment.Status != AppointmentStatus.Pending &&
+            appointment.Status != AppointmentStatus.Confirmed)
+        {
+            return (false, 400,
+                "Ce rendez-vous ne peut plus être annulé.");
+        }
+
+        // 4. Vérifier la longueur du motif
+        var cancellationReason = reason?.Trim();
+
+        if (cancellationReason?.Length > 1000)
+        {
+            return (false, 400,
+                "Le motif d'annulation ne doit pas dépasser 1000 caractères.");
+        }
+
+        // 5. Enregistrer l'annulation et son motif
+        appointment.Status = AppointmentStatus.Cancelled;
+
+        appointment.CancellationReason =
+            string.IsNullOrWhiteSpace(cancellationReason)
+                ? null
+                : cancellationReason;
+
+        await _db.SaveChangesAsync();
+
+        return (true, 200,
+            "Rendez-vous annulé avec succès.");
     }
-
-    appointment.Status = AppointmentStatus.Cancelled;
-
-    // Si tu n'as pas encore de propriété CancellationReason
-    // dans Appointment, ne sauvegarde pas reason pour le moment.
-
-    await _db.SaveChangesAsync();
-
-    return (true, 200, "Rendez-vous annulé avec succès.");
-}
 }

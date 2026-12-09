@@ -21,6 +21,7 @@ var builder = WebApplication.CreateBuilder(args);
 // =====================================================
 
 builder.Services.AddControllers();
+builder.Services.AddHttpContextAccessor();
 builder.Services.AddOpenApi();
 
 // =====================================================
@@ -114,7 +115,6 @@ builder.Services
                 ClockSkew = TimeSpan.Zero
             };
 
-        // Vérifier l'état du compte à chaque requête JWT.
         options.Events = new JwtBearerEvents
         {
             OnTokenValidated = async context =>
@@ -179,7 +179,7 @@ builder.Services.AddAuthorization(options =>
 });
 
 // =====================================================
-// 7. Enregistrement des handlers d'autorisation
+// 7. Handlers d'autorisation
 // =====================================================
 
 builder.Services.AddScoped<
@@ -187,32 +187,64 @@ builder.Services.AddScoped<
     ApprovedProfessionalHandler>();
 
 // =====================================================
-// 8. Enregistrement des services métier
+// 8. Services métier
 // =====================================================
 
 // Authentification
 builder.Services.AddScoped<IAuthService, AuthService>();
 
-// Espace Patient
+// Patient
 builder.Services.AddScoped<IPatientService, PatientService>();
 
-// Inscription Médecin
+builder.Services.AddScoped<
+    IPatientAppointmentService,
+    PatientAppointmentService>();
+
+// Médecin
 builder.Services.AddScoped<
     IDoctorRegistrationService,
     DoctorRegistrationService>();
 
 builder.Services.AddScoped<IDoctorService, DoctorService>();
 
-builder.Services.AddScoped<
-    IPatientAppointmentService,
-    PatientAppointmentService>();
+// Pharmacien
+builder.Services.AddScoped<IPharmacistService, PharmacistService>();
 
-// Gestion administrative des médecins
+builder.Services.AddScoped<
+    IPharmacistRegistrationService,
+    PharmacistRegistrationService>();
+
+builder.Services.AddScoped<IMedicineService, MedicineService>();
+
+// Stock pharmacie
+builder.Services.AddScoped<
+    IPharmacyStockService,
+    PharmacyStockService>();
+
+// Administration
 builder.Services.AddScoped<
     IAdminDoctorService,
     AdminDoctorService>();
 
-    
+// Ordonnances
+builder.Services.AddScoped<
+    IPrescriptionService,
+    PrescriptionService>();
+
+// Notifications
+builder.Services.AddScoped<
+    INotificationService,
+    NotificationService>();
+
+// Consultations vidéo
+builder.Services.AddScoped<
+    IConsultationService,
+    ConsultationService>();
+
+// Paiements - Simulation
+builder.Services.AddScoped<
+    IPaymentService,
+    PaymentService>();
 
 // =====================================================
 // 9. CORS pour Angular
@@ -257,7 +289,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 // =====================================================
-// 13. Initialisation des rôles et Admin
+// 13. Initialisation des rôles
 // =====================================================
 
 await IdentitySeeder.SeedRolesAsync(app.Services);
@@ -279,7 +311,7 @@ app.MapGet("/api/health/database", async (
 });
 
 // =====================================================
-// 15. Enregistrement des Controllers
+// 15. Controllers
 // =====================================================
 
 app.MapControllers();

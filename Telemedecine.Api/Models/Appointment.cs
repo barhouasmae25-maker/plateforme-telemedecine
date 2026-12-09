@@ -17,6 +17,9 @@ public class Appointment
 
     public Doctor Doctor { get; set; } = null!;
 
+    // Relation avec la consultation vidéo
+    public Consultation? Consultation { get; set; }
+
     [Required]
     public DateTime StartAt { get; set; }
 
@@ -25,6 +28,9 @@ public class Appointment
 
     [MaxLength(1000)]
     public string? Reason { get; set; }
+
+    [MaxLength(1000)]
+    public string? CancellationReason { get; set; }
 
     public AppointmentStatus Status { get; set; }
         = AppointmentStatus.Pending;

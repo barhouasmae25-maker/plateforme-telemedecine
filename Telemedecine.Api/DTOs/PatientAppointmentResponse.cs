@@ -1,3 +1,4 @@
+
 namespace Telemedecine.Api.DTOs;
 
 public record PatientAppointmentResponse(
@@ -10,5 +11,6 @@ public record PatientAppointmentResponse(
     DateTime EndAt,
     string? Reason,
     string Status,
-    DateTime CreatedAt
+    DateTime CreatedAt,
+    string? CancellationReason
 );

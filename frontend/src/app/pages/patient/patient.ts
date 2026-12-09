@@ -1,4 +1,3 @@
-
 import { CommonModule } from '@angular/common';
 import {
   Component,
@@ -30,6 +29,35 @@ import {
   CreateAppointmentResponse
 } from '../../services/appointment';
 
+import {
+  PrescriptionService,
+  Prescription
+} from '../../services/prescription';
+
+import {
+  NotificationService,
+  AppNotification
+} from '../../services/notification';
+
+import {
+  ConsultationService,
+  Consultation
+} from '../../services/consultation';
+
+import {
+  PaymentService,
+  PaymentResponse
+} from '../../services/payment';
+
+export type PatientSection =
+  | 'dashboard'
+  | 'doctors'
+  | 'appointments'
+  | 'prescriptions'
+  | 'notifications'
+  | 'profile'
+  | 'settings';
+
 @Component({
   selector: 'app-patient',
   standalone: true,
@@ -39,14 +67,34 @@ import {
 })
 export class PatientComponent implements OnInit {
 
+  // NAVIGATION
+  activeSection: PatientSection = 'dashboard';
+  isSidebarOpen = false;
+
+  setActiveSection(section: PatientSection): void {
+    this.activeSection = section;
+    this.isSidebarOpen = false;
+    this.isNotificationPanelOpen = false;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  toggleSidebar(): void {
+    this.isSidebarOpen = !this.isSidebarOpen;
+  }
+
+  // SERVICES
   private readonly patientService = inject(PatientService);
   private readonly appointmentService = inject(AppointmentService);
+  private readonly prescriptionService = inject(PrescriptionService);
+  private readonly notificationService = inject(NotificationService);
+  private readonly consultationService = inject(ConsultationService);
+  private readonly paymentService = inject(PaymentService);
   private readonly fb = inject(FormBuilder);
   private readonly cdr = inject(ChangeDetectorRef);
 
   profile: PatientProfile | null = null;
 
-  // Profil
+  // PROFIL
   isLoading = false;
   isEditing = false;
   isSaving = false;
@@ -61,9 +109,10 @@ export class PatientComponent implements OnInit {
     dateOfBirth: ['']
   });
 
-  // Rendez-vous
+  // RENDEZ-VOUS
   doctors: AvailableDoctor[] = [];
   appointments: PatientAppointment[] = [];
+  consultations: Record<number, Consultation> = {};
 
   isLoadingDoctors = false;
   isLoadingAppointments = false;
@@ -73,6 +122,13 @@ export class PatientComponent implements OnInit {
   appointmentError = '';
   appointmentSuccess = '';
 
+  // PAIEMENT - SIMULATION
+  payments: Record<number, PaymentResponse> = {};
+  processingPaymentAppointmentId: number | null = null;
+  processingSimulationPaymentId: number | null = null;
+  paymentMessages: Record<number, string> = {};
+  paymentErrors: Record<number, string> = {};
+
   appointmentForm = this.fb.group({
     doctorId: [null as number | null, Validators.required],
     appointmentDate: ['', Validators.required],
@@ -80,21 +136,40 @@ export class PatientComponent implements OnInit {
     reason: ['', Validators.maxLength(1000)]
   });
 
+  // ORDONNANCES
+  prescriptions: Prescription[] = [];
+  isLoadingPrescriptions = false;
+  prescriptionError = '';
+
+  // TÉLÉCHARGEMENT PDF
+  downloadingPrescriptionId: number | null = null;
+  prescriptionDownloadError = '';
+
+  // NOTIFICATIONS
+  notifications: AppNotification[] = [];
+  unreadCount = 0;
+  isLoadingNotifications = false;
+  isNotificationPanelOpen = false;
+  notificationError = '';
+  isMarkingAllRead = false;
+  markingNotificationId: number | null = null;
+
   ngOnInit(): void {
     this.loadProfile();
     this.loadAvailableDoctors();
     this.loadAppointments();
+    this.loadPrescriptions();
+    this.loadNotifications();
+    this.loadUnreadCount();
   }
 
-  // -------------------------------
+  // ===============================
   // PROFIL PATIENT
-  // -------------------------------
+  // ===============================
 
   loadProfile(): void {
     this.isLoading = true;
     this.errorMessage = '';
-
-    this.cdr.detectChanges();
 
     this.patientService.getProfile()
       .pipe(
@@ -106,15 +181,23 @@ export class PatientComponent implements OnInit {
       )
       .subscribe({
         next: (profile: PatientProfile) => {
+          console.log('Profil reçu depuis API :', profile);
+
           this.profile = profile;
           this.fillForm(profile);
+          this.isEditing = false;
+
           this.cdr.detectChanges();
         },
         error: (error: unknown) => {
+          console.error('Erreur chargement profil :', error);
+
           this.errorMessage = this.getErrorMessage(
             error,
             'Impossible de charger votre profil.'
           );
+
+          this.isEditing = false;
           this.cdr.detectChanges();
         }
       });
@@ -176,8 +259,6 @@ export class PatientComponent implements OnInit {
     this.errorMessage = '';
     this.successMessage = '';
 
-    this.cdr.detectChanges();
-
     this.patientService.updateProfile(data)
       .pipe(
         timeout({ first: 15000 }),
@@ -210,6 +291,7 @@ export class PatientComponent implements OnInit {
             error,
             'Impossible de modifier votre profil.'
           );
+
           this.cdr.detectChanges();
         }
       });
@@ -229,9 +311,9 @@ export class PatientComponent implements OnInit {
     return null;
   }
 
-  // -------------------------------
-  // MEDECINS DISPONIBLES
-  // -------------------------------
+  // ===============================
+  // MÉDECINS DISPONIBLES
+  // ===============================
 
   loadAvailableDoctors(): void {
     this.isLoadingDoctors = true;
@@ -260,9 +342,9 @@ export class PatientComponent implements OnInit {
       });
   }
 
-  // -------------------------------
-  // CREATION RENDEZ-VOUS
-  // -------------------------------
+  // ===============================
+  // CRÉATION RENDEZ-VOUS
+  // ===============================
 
   get minimumDate(): string {
     const now = new Date();
@@ -299,7 +381,9 @@ export class PatientComponent implements OnInit {
       return;
     }
 
-    const localEnd = new Date(localStart.getTime() + 30 * 60 * 1000);
+    const localEnd = new Date(
+      localStart.getTime() + 30 * 60 * 1000
+    );
 
     const data: CreateAppointmentRequest = {
       doctorId: value.doctorId,
@@ -345,9 +429,9 @@ export class PatientComponent implements OnInit {
       });
   }
 
-  // -------------------------------
+  // ===============================
   // LISTE DES RENDEZ-VOUS
-  // -------------------------------
+  // ===============================
 
   loadAppointments(): void {
     this.isLoadingAppointments = true;
@@ -363,6 +447,13 @@ export class PatientComponent implements OnInit {
       .subscribe({
         next: (appointments: PatientAppointment[]) => {
           this.appointments = appointments;
+
+          appointments
+            .filter(appointment => appointment.status === 'Confirmed')
+            .forEach(appointment => {
+              this.loadPatientConsultation(appointment.appointmentId);
+            });
+
           this.cdr.detectChanges();
         },
         error: (error: unknown) => {
@@ -375,9 +466,109 @@ export class PatientComponent implements OnInit {
       });
   }
 
-  // -------------------------------
-  // ANNULATION
-  // -------------------------------
+  // ===============================
+  // PAIEMENT - SIMULATION
+  // ===============================
+
+  initiatePayment(appointmentId: number): void {
+    if (this.processingPaymentAppointmentId !== null) {
+      return;
+    }
+
+    this.processingPaymentAppointmentId = appointmentId;
+    this.paymentErrors[appointmentId] = '';
+    this.paymentMessages[appointmentId] = '';
+
+    this.paymentService.initiatePayment(appointmentId)
+      .pipe(
+        timeout({ first: 15000 }),
+        finalize(() => {
+          this.processingPaymentAppointmentId = null;
+          this.cdr.detectChanges();
+        })
+      )
+      .subscribe({
+        next: (response) => {
+          this.payments[appointmentId] = response.payment;
+          this.paymentMessages[appointmentId] =
+            response.message || 'Paiement initialisé.';
+          this.cdr.detectChanges();
+        },
+        error: (error: unknown) => {
+          this.paymentErrors[appointmentId] = this.getErrorMessage(
+            error,
+            'Impossible d’initialiser le paiement.'
+          );
+          this.cdr.detectChanges();
+        }
+      });
+  }
+
+  simulatePayment(
+    paymentId: number,
+    appointmentId: number,
+    success: boolean
+  ): void {
+    if (this.processingSimulationPaymentId !== null) {
+      return;
+    }
+
+    this.processingSimulationPaymentId = paymentId;
+    this.paymentErrors[appointmentId] = '';
+    this.paymentMessages[appointmentId] = '';
+
+    this.paymentService.simulatePayment(paymentId, success)
+      .pipe(
+        timeout({ first: 15000 }),
+        finalize(() => {
+          this.processingSimulationPaymentId = null;
+          this.cdr.detectChanges();
+        })
+      )
+      .subscribe({
+        next: (response) => {
+          this.payments[appointmentId] = response.payment;
+          this.paymentMessages[appointmentId] = response.message;
+          this.cdr.detectChanges();
+        },
+        error: (error: unknown) => {
+          this.paymentErrors[appointmentId] = this.getErrorMessage(
+            error,
+            'Une erreur est survenue pendant la simulation.'
+          );
+          this.cdr.detectChanges();
+        }
+      });
+  }
+
+  // ===============================
+  // CONSULTATION VIDÉO PATIENT
+  // ===============================
+
+  loadPatientConsultation(appointmentId: number): void {
+    this.consultationService.getForPatient(appointmentId)
+      .pipe(timeout({ first: 15000 }))
+      .subscribe({
+        next: (consultation: Consultation) => {
+          this.consultations[appointmentId] = consultation;
+          this.cdr.detectChanges();
+        },
+        error: (error: unknown) => {
+          const status =
+            typeof error === 'object' && error !== null && 'status' in error
+              ? (error as { status?: number }).status
+              : undefined;
+
+          if (status !== 404) {
+            console.error('Erreur consultation vidéo patient :', error);
+          }
+        }
+      });
+  }
+
+  // ===============================
+  // ANNULATION RENDEZ-VOUS
+  // ===============================
 
   cancelAppointment(appointment: PatientAppointment): void {
     if (
@@ -395,13 +586,27 @@ export class PatientComponent implements OnInit {
       return;
     }
 
+    const reason = window.prompt(
+      'Veuillez saisir le motif de votre annulation :'
+    );
+
+    if (reason === null) {
+      return;
+    }
+
+    if (reason.trim().length > 1000) {
+      this.appointmentError =
+        'Le motif ne doit pas dépasser 1000 caractères.';
+      return;
+    }
+
     this.cancellingAppointmentId = appointment.appointmentId;
     this.appointmentError = '';
     this.appointmentSuccess = '';
 
     this.appointmentService.cancelAppointment(
       appointment.appointmentId,
-      'Annulation demandée par le patient'
+      reason.trim() || null
     )
       .pipe(
         timeout({ first: 15000 }),
@@ -428,9 +633,9 @@ export class PatientComponent implements OnInit {
       });
   }
 
-  // -------------------------------
+  // ===============================
   // AFFICHAGE DES STATUTS
-  // -------------------------------
+  // ===============================
 
   getStatusLabel(status: string): string {
     switch (status) {
@@ -466,14 +671,238 @@ export class PatientComponent implements OnInit {
     }
   }
 
-  // -------------------------------
+  // ===============================
+  // MES ORDONNANCES
+  // ===============================
+
+  loadPrescriptions(): void {
+    this.isLoadingPrescriptions = true;
+    this.prescriptionError = '';
+    this.prescriptionDownloadError = '';
+
+    this.prescriptionService.getPatientPrescriptions()
+      .pipe(
+        timeout({ first: 15000 }),
+        finalize(() => {
+          this.isLoadingPrescriptions = false;
+          this.cdr.detectChanges();
+        })
+      )
+      .subscribe({
+        next: (prescriptions: Prescription[]) => {
+          this.prescriptions = prescriptions;
+          this.cdr.detectChanges();
+        },
+        error: (error: unknown) => {
+          this.prescriptionError = this.getErrorMessage(
+            error,
+            'Impossible de charger vos ordonnances.'
+          );
+          this.cdr.detectChanges();
+        }
+      });
+  }
+
+  // ===============================
+  // TÉLÉCHARGEMENT PDF ORDONNANCE
+  // ===============================
+
+  downloadPrescriptionPdf(prescription: Prescription): void {
+    if (this.downloadingPrescriptionId !== null) {
+      return;
+    }
+
+    this.downloadingPrescriptionId = prescription.id;
+    this.prescriptionDownloadError = '';
+
+    this.prescriptionService
+      .downloadPrescriptionPdf(prescription.id)
+      .pipe(
+        timeout({ first: 30000 }),
+        finalize(() => {
+          this.downloadingPrescriptionId = null;
+          this.cdr.detectChanges();
+        })
+      )
+      .subscribe({
+        next: (pdf: Blob) => {
+          const url = window.URL.createObjectURL(
+            new Blob([pdf], { type: 'application/pdf' })
+          );
+
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = `ordonnance-${prescription.id}.pdf`;
+
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+
+          window.setTimeout(() => {
+            window.URL.revokeObjectURL(url);
+          }, 1000);
+
+          this.cdr.detectChanges();
+        },
+
+        error: (error: unknown) => {
+          console.error('Erreur téléchargement PDF :', error);
+
+          const status =
+            typeof error === 'object' &&
+            error !== null &&
+            'status' in error
+              ? (error as { status?: number }).status
+              : undefined;
+
+          if (status === 409) {
+            this.prescriptionDownloadError =
+              'Le PDF ne peut pas être généré : la signature est absente ou invalide.';
+          } else if (status === 401 || status === 403) {
+            this.prescriptionDownloadError =
+              'Vous devez être connecté avec votre compte patient.';
+          } else if (status === 404) {
+            this.prescriptionDownloadError =
+              'Cette ordonnance est introuvable.';
+          } else {
+            this.prescriptionDownloadError =
+              'Impossible de télécharger cette ordonnance. Réessayez.';
+          }
+
+          this.cdr.detectChanges();
+        }
+      });
+  }
+
+  // ===============================
+  // NOTIFICATIONS PATIENT
+  // ===============================
+
+  toggleNotificationPanel(): void {
+    this.isNotificationPanelOpen = !this.isNotificationPanelOpen;
+
+    if (this.isNotificationPanelOpen) {
+      this.loadNotifications();
+      this.loadUnreadCount();
+    }
+  }
+
+  loadNotifications(): void {
+    this.isLoadingNotifications = true;
+    this.notificationError = '';
+
+    this.notificationService.getMyNotifications()
+      .pipe(
+        timeout({ first: 15000 }),
+        finalize(() => {
+          this.isLoadingNotifications = false;
+          this.cdr.detectChanges();
+        })
+      )
+      .subscribe({
+        next: (notifications: AppNotification[]) => {
+          this.notifications = notifications;
+          this.cdr.detectChanges();
+        },
+        error: (error: unknown) => {
+          this.notificationError = this.getErrorMessage(
+            error,
+            'Impossible de charger les notifications.'
+          );
+          this.cdr.detectChanges();
+        }
+      });
+  }
+
+  loadUnreadCount(): void {
+    this.notificationService.getUnreadCount()
+      .pipe(timeout({ first: 15000 }))
+      .subscribe({
+        next: (response) => {
+          this.unreadCount = response.unreadCount;
+          this.cdr.detectChanges();
+        },
+        error: (error: unknown) => {
+          console.error('Erreur chargement unread count:', error);
+        }
+      });
+  }
+
+  markNotificationAsRead(notification: AppNotification): void {
+    if (notification.isRead || this.markingNotificationId !== null) {
+      return;
+    }
+
+    this.markingNotificationId = notification.id;
+
+    this.notificationService.markAsRead(notification.id)
+      .pipe(
+        timeout({ first: 15000 }),
+        finalize(() => {
+          this.markingNotificationId = null;
+          this.cdr.detectChanges();
+        })
+      )
+      .subscribe({
+        next: () => {
+          notification.isRead = true;
+          this.loadUnreadCount();
+          this.cdr.detectChanges();
+        },
+        error: (error: unknown) => {
+          this.notificationError = this.getErrorMessage(
+            error,
+            'Impossible de marquer cette notification comme lue.'
+          );
+          this.cdr.detectChanges();
+        }
+      });
+  }
+
+  markAllNotificationsAsRead(): void {
+    if (this.unreadCount === 0 || this.isMarkingAllRead) {
+      return;
+    }
+
+    this.isMarkingAllRead = true;
+    this.notificationError = '';
+
+    this.notificationService.markAllAsRead()
+      .pipe(
+        timeout({ first: 15000 }),
+        finalize(() => {
+          this.isMarkingAllRead = false;
+          this.cdr.detectChanges();
+        })
+      )
+      .subscribe({
+        next: () => {
+          this.notifications.forEach(notification => {
+            notification.isRead = true;
+          });
+
+          this.unreadCount = 0;
+          this.cdr.detectChanges();
+        },
+        error: (error: unknown) => {
+          this.notificationError = this.getErrorMessage(
+            error,
+            'Impossible de marquer toutes les notifications comme lues.'
+          );
+          this.cdr.detectChanges();
+        }
+      });
+  }
+
+  // ===============================
   // GESTION DES ERREURS
-  // -------------------------------
+  // ===============================
 
   private getErrorMessage(
     error: unknown,
     fallback: string
   ): string {
+
     if (
       typeof error === 'object' &&
       error !== null &&

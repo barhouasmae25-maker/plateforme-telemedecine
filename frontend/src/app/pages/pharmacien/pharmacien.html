@@ -1,1 +1,1235 @@
-<p>pharmacien works!</p>
+
+<div class="pharmacy-layout">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+
+    <div class="brand">
+      <h2>PharmaCare</h2>
+      <span>Espace Pharmacien</span>
+    </div>
+
+    <p class="menu-title">MENU PRINCIPAL</p>
+
+    <nav>
+
+      <button
+        [class.active]="activeSection === 'dashboard'"
+        (click)="setSection('dashboard')">
+        <span>🏠</span> Dashboard
+      </button>
+
+      <button
+        [class.active]="activeSection === 'profile'"
+        (click)="setSection('profile')">
+        <span>👤</span> Mon profil
+      </button>
+
+      <button
+        [class.active]="activeSection === 'medicines'"
+        (click)="setSection('medicines')">
+        <span>💊</span> Médicaments
+      </button>
+
+      <button
+        [class.active]="activeSection === 'stock'"
+        (click)="setSection('stock')">
+        <span>📦</span> Gestion du stock
+      </button>
+
+      <button
+        [class.active]="activeSection === 'alerts'"
+        (click)="setSection('alerts')">
+        <span>🔔</span> Alertes
+        <span class="notification-count" *ngIf="lowStockCount > 0">
+          {{ lowStockCount }}
+        </span>
+      </button>
+
+      <button
+        [class.active]="activeSection === 'prescriptions'"
+        (click)="setSection('prescriptions')">
+        <span>📋</span> Ordonnances
+        <span class="notification-count" *ngIf="prescriptionCount > 0">
+          {{ prescriptionCount }}
+        </span>
+      </button>
+
+      <button
+        [class.active]="activeSection === 'history'"
+        (click)="setSection('history')">
+        <span>📜</span> Historique des délivrances
+        <span class="notification-count" *ngIf="historyCount > 0">
+          {{ historyCount }}
+        </span>
+      </button>
+
+    </nav>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="main-content">
+
+    <header class="topbar">
+      <div>
+        <h2>
+          {{
+            activeSection === 'dashboard' ? 'Dashboard' :
+            activeSection === 'profile' ? 'Mon profil' :
+            activeSection === 'medicines' ? 'Médicaments' :
+            activeSection === 'stock' ? 'Gestion du stock' :
+            activeSection === 'prescriptions' ? 'Gestion des ordonnances' :
+            activeSection === 'history' ? 'Historique des délivrances' :
+            'Alertes'
+          }}
+        </h2>
+
+        <p>Bienvenue dans votre espace pharmacien.</p>
+      </div>
+    </header>
+
+    <!-- ================= DASHBOARD ================= -->
+
+    <section *ngIf="activeSection === 'dashboard'">
+
+      <div class="welcome">
+        <h2>Bienvenue dans votre espace !</h2>
+        <p>Gérez votre pharmacie et suivez vos produits.</p>
+      </div>
+
+      <div class="stats-grid">
+
+        <div class="stat-card">
+          <div class="stat-icon">💊</div>
+          <div>
+            <p>Total médicaments</p>
+            <h2>{{ totalMedicines }}</h2>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon">📦</div>
+          <div>
+            <p>Produits en stock</p>
+            <h2>{{ totalStock }}</h2>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon">⚠️</div>
+          <div>
+            <p>Stock faible</p>
+            <h2>{{ lowStockCount }}</h2>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon">✅</div>
+          <div>
+            <p>Produits disponibles</p>
+            <h2>{{ availableCount }}</h2>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="content-card">
+
+        <div class="table-header">
+          <h3>Résumé du stock</h3>
+
+          <button
+            class="secondary-button"
+            (click)="loadDashboard()">
+            Actualiser
+          </button>
+        </div>
+
+        <p *ngIf="loading" class="loading-message">
+          Chargement...
+        </p>
+
+        <div class="table-container" *ngIf="!loading">
+
+          <table>
+            <thead>
+              <tr>
+                <th>Médicament</th>
+                <th>Quantité</th>
+                <th>Prix unitaire</th>
+                <th>Disponibilité</th>
+              </tr>
+            </thead>
+
+            <tbody>
+
+              <tr *ngFor="let stock of stocks">
+                <td>{{ stock.medicineName }}</td>
+                <td>{{ stock.quantity }}</td>
+                <td>{{ stock.unitPrice }} DH</td>
+
+                <td>
+                  <span
+                    class="status"
+                    [ngClass]="stock.isAvailable ? 'available' : 'unavailable'">
+                    {{ stock.isAvailable ? 'Disponible' : 'Indisponible' }}
+                  </span>
+                </td>
+              </tr>
+
+              <tr *ngIf="stocks.length === 0">
+                <td colspan="4" class="empty-message">
+                  Aucun produit dans le stock.
+                </td>
+              </tr>
+
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ================= PROFILE ================= -->
+
+    <section *ngIf="activeSection === 'profile'">
+
+      <div class="section-heading">
+        <div>
+          <h2>Mon profil</h2>
+          <p>Gérez vos informations personnelles et celles de votre pharmacie.</p>
+        </div>
+      </div>
+
+      <div *ngIf="profileLoading" class="loading-message">
+        Chargement du profil...
+      </div>
+
+      <div *ngIf="profileError" class="error-message">
+        {{ profileError }}
+      </div>
+
+      <div *ngIf="profileMessage" class="success-message">
+        {{ profileMessage }}
+      </div>
+
+      <div class="content-card" *ngIf="profile && !profileLoading">
+
+        <h3>Informations personnelles</h3>
+
+        <div class="form-grid">
+
+          <div class="form-group">
+            <label>Prénom</label>
+            <input type="text" [value]="profile.firstName" disabled>
+          </div>
+
+          <div class="form-group">
+            <label>Nom</label>
+            <input type="text" [value]="profile.lastName" disabled>
+          </div>
+
+          <div class="form-group">
+            <label>Email</label>
+            <input type="email" [value]="profile.email" disabled>
+          </div>
+
+          <div class="form-group">
+            <label>Téléphone</label>
+            <input type="text" [value]="profile.phoneNumber" disabled>
+          </div>
+
+        </div>
+
+        <hr>
+
+        <h3>Informations de la pharmacie</h3>
+
+        <form (ngSubmit)="saveProfile()" #profileNgForm="ngForm">
+
+          <div class="form-grid">
+
+            <div class="form-group">
+              <label>Nom de la pharmacie *</label>
+              <input
+                type="text"
+                name="pharmacyName"
+                [(ngModel)]="profileForm.pharmacyName"
+                required>
+            </div>
+
+            <div class="form-group">
+              <label>Numéro de licence *</label>
+              <input
+                type="text"
+                name="licenseNumber"
+                [(ngModel)]="profileForm.licenseNumber"
+                required>
+            </div>
+
+            <div class="form-group">
+              <label>Adresse *</label>
+              <input
+                type="text"
+                name="pharmacyAddress"
+                [(ngModel)]="profileForm.pharmacyAddress"
+                required>
+            </div>
+
+            <div class="form-group">
+              <label>Ville *</label>
+              <input
+                type="text"
+                name="city"
+                [(ngModel)]="profileForm.city"
+                required>
+            </div>
+
+          </div>
+
+          <div class="form-actions">
+
+            <button
+              type="submit"
+              class="primary-button"
+              [disabled]="profileSaving || profileNgForm.invalid">
+
+              {{
+                profileSaving
+                  ? 'Enregistrement...'
+                  : 'Enregistrer les modifications'
+              }}
+
+            </button>
+
+          </div>
+
+        </form>
+
+      </div>
+
+    </section>
+
+    <!-- ================= MEDICINES ================= -->
+
+    <section *ngIf="activeSection === 'medicines'">
+
+      <div class="section-heading">
+        <div>
+          <h2>Gestion des médicaments</h2>
+          <p>Ajoutez et gérez les médicaments du catalogue.</p>
+        </div>
+
+        <button
+          class="primary-button"
+          (click)="openAddMedicineForm()">
+          + Ajouter un médicament
+        </button>
+      </div>
+
+      <div *ngIf="medicineMessage" class="success-message">
+        {{ medicineMessage }}
+      </div>
+
+      <div *ngIf="medicineError" class="error-message">
+        {{ medicineError }}
+      </div>
+
+      <!-- MEDICINE FORM -->
+
+      <div class="content-card" *ngIf="showMedicineForm">
+
+        <h3>
+          {{ editingMedicineId ? 'Modifier le médicament' : 'Nouveau médicament' }}
+        </h3>
+
+        <form (ngSubmit)="saveMedicine()" #medicineNgForm="ngForm">
+
+          <div class="form-grid">
+
+            <div class="form-group">
+              <label>Nom du médicament *</label>
+              <input
+                type="text"
+                name="name"
+                [(ngModel)]="medicineForm.name"
+                required>
+            </div>
+
+            <div class="form-group">
+              <label>Principe actif *</label>
+              <input
+                type="text"
+                name="activeIngredient"
+                [(ngModel)]="medicineForm.activeIngredient"
+                required>
+            </div>
+
+            <div class="form-group">
+              <label>Dosage *</label>
+              <input
+                type="text"
+                name="dosage"
+                [(ngModel)]="medicineForm.dosage"
+                placeholder="Ex: 500 mg"
+                required>
+            </div>
+
+            <div class="form-group">
+              <label>Forme *</label>
+              <input
+                type="text"
+                name="form"
+                [(ngModel)]="medicineForm.form"
+                placeholder="Ex: Comprimé"
+                required>
+            </div>
+
+            <div class="form-group">
+              <label>Description</label>
+              <textarea
+                name="description"
+                [(ngModel)]="medicineForm.description">
+              </textarea>
+            </div>
+
+            <div class="form-group checkbox-group">
+              <label>
+                <input
+                  type="checkbox"
+                  name="requiresPrescription"
+                  [(ngModel)]="medicineForm.requiresPrescription">
+                Ordonnance obligatoire
+              </label>
+            </div>
+
+          </div>
+
+          <div class="form-actions">
+
+            <button
+              type="submit"
+              class="primary-button"
+              [disabled]="medicineLoading || medicineNgForm.invalid">
+
+              {{
+                medicineLoading
+                  ? 'Enregistrement...'
+                  : 'Enregistrer'
+              }}
+
+            </button>
+
+            <button
+              type="button"
+              class="secondary-button"
+              (click)="closeMedicineForm()">
+              Annuler
+            </button>
+
+          </div>
+
+        </form>
+
+      </div>
+
+      <!-- MEDICINES TABLE -->
+
+      <div class="content-card">
+
+        <div class="table-header">
+          <h3>Liste des médicaments</h3>
+          <span>Total : {{ medicines.length }}</span>
+        </div>
+
+        <div class="table-container">
+
+          <table>
+            <thead>
+              <tr>
+                <th>Nom</th>
+                <th>Principe actif</th>
+                <th>Dosage</th>
+                <th>Forme</th>
+                <th>Ordonnance</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+
+            <tbody>
+
+              <tr *ngFor="let medicine of medicines">
+
+                <td>{{ medicine.name }}</td>
+                <td>{{ medicine.activeIngredient }}</td>
+                <td>{{ medicine.dosage }}</td>
+                <td>{{ medicine.form }}</td>
+
+                <td>
+                  {{ medicine.requiresPrescription ? 'Oui' : 'Non' }}
+                </td>
+
+                <td>
+                  <button
+                    class="edit-button"
+                    (click)="editMedicine(medicine)">
+                    Modifier
+                  </button>
+
+                  <button
+                    class="delete-button"
+                    (click)="deleteMedicine(medicine.id)">
+                    Supprimer
+                  </button>
+                </td>
+
+              </tr>
+
+              <tr *ngIf="medicines.length === 0">
+                <td colspan="6" class="empty-message">
+                  Aucun médicament enregistré.
+                </td>
+              </tr>
+
+            </tbody>
+          </table>
+
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ================= STOCK ================= -->
+
+    <section *ngIf="activeSection === 'stock'">
+
+      <div class="section-heading">
+        <div>
+          <h2>Gestion du stock</h2>
+          <p>Gérez les quantités et les prix des médicaments.</p>
+        </div>
+
+        <button
+          class="primary-button"
+          (click)="openAddStockForm()">
+          + Ajouter au stock
+        </button>
+      </div>
+
+      <div *ngIf="stockMessage" class="success-message">
+        {{ stockMessage }}
+      </div>
+
+      <div *ngIf="stockError" class="error-message">
+        {{ stockError }}
+      </div>
+
+      <div *ngIf="errorMessage" class="error-message">
+        {{ errorMessage }}
+      </div>
+
+      <!-- STOCK FORM -->
+
+      <div class="content-card" *ngIf="showStockForm">
+
+        <h3>
+          {{ editingStockId ? 'Modifier le stock' : 'Ajouter un produit au stock' }}
+        </h3>
+
+        <form (ngSubmit)="saveStock()" #stockNgForm="ngForm">
+
+          <div class="form-grid">
+
+            <div class="form-group">
+              <label>Médicament *</label>
+
+              <select
+                name="medicineId"
+                [(ngModel)]="stockForm.medicineId"
+                required>
+
+                <option [ngValue]="0" disabled>
+                  Choisir un médicament
+                </option>
+
+                <option
+                  *ngFor="let medicine of medicines"
+                  [ngValue]="medicine.id">
+                  {{ medicine.name }} - {{ medicine.dosage }}
+                </option>
+
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label>Quantité *</label>
+              <input
+                type="number"
+                name="quantity"
+                [(ngModel)]="stockForm.quantity"
+                min="0"
+                required>
+            </div>
+
+            <div class="form-group">
+              <label>Prix unitaire (DH) *</label>
+              <input
+                type="number"
+                name="unitPrice"
+                [(ngModel)]="stockForm.unitPrice"
+                min="0"
+                step="0.01"
+                required>
+            </div>
+
+            <div class="form-group">
+              <label>Seuil minimum *</label>
+              <input
+                type="number"
+                name="minimumStock"
+                [(ngModel)]="stockForm.minimumStock"
+                min="0"
+                required>
+            </div>
+
+          </div>
+
+          <div class="form-actions">
+
+            <button
+              type="submit"
+              class="primary-button"
+              [disabled]="stockLoading || stockNgForm.invalid">
+
+              {{
+                stockLoading
+                  ? 'Enregistrement...'
+                  : 'Enregistrer'
+              }}
+
+            </button>
+
+            <button
+              type="button"
+              class="secondary-button"
+              (click)="closeStockForm()">
+              Annuler
+            </button>
+
+          </div>
+
+        </form>
+
+      </div>
+
+      <!-- STOCK TABLE -->
+
+      <div class="content-card">
+
+        <div class="table-header">
+          <h3>Produits en stock</h3>
+
+          <button
+            class="secondary-button"
+            (click)="loadStock()">
+            Actualiser
+          </button>
+        </div>
+
+        <p *ngIf="loading" class="loading-message">
+          Chargement du stock...
+        </p>
+
+        <div class="table-container" *ngIf="!loading">
+
+          <table>
+            <thead>
+              <tr>
+                <th>Médicament</th>
+                <th>Dosage</th>
+                <th>Quantité</th>
+                <th>Prix</th>
+                <th>Seuil minimum</th>
+                <th>État</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+
+            <tbody>
+
+              <tr *ngFor="let stock of stocks">
+
+                <td>{{ stock.medicineName }}</td>
+                <td>{{ stock.dosage }}</td>
+                <td>{{ stock.quantity }}</td>
+                <td>{{ stock.unitPrice }} DH</td>
+                <td>{{ stock.minimumStock }}</td>
+
+                <td>
+                  <span
+                    class="status"
+                    [ngClass]="
+                      !stock.isAvailable
+                        ? 'unavailable'
+                        : stock.isLowStock
+                          ? 'low'
+                          : 'available'
+                    ">
+
+                    {{
+                      !stock.isAvailable
+                        ? 'Indisponible'
+                        : stock.isLowStock
+                          ? 'Stock faible'
+                          : 'Disponible'
+                    }}
+
+                  </span>
+                </td>
+
+                <td>
+                  <button
+                    class="edit-button"
+                    (click)="editStock(stock)">
+                    Modifier
+                  </button>
+
+                  <button
+                    class="delete-button"
+                    (click)="deleteStock(stock.id)">
+                    Supprimer
+                  </button>
+                </td>
+
+              </tr>
+
+              <tr *ngIf="stocks.length === 0">
+                <td colspan="7" class="empty-message">
+                  Aucun produit dans le stock.
+                </td>
+              </tr>
+
+            </tbody>
+          </table>
+
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ================= PRESCRIPTIONS ================= -->
+
+    <section *ngIf="activeSection === 'prescriptions'">
+
+      <div class="section-heading">
+        <div>
+          <h2>Gestion des ordonnances</h2>
+          <p>Consultez les ordonnances actives créées par les médecins.</p>
+        </div>
+
+        <button
+          type="button"
+          class="secondary-button"
+          (click)="loadPrescriptions()"
+          [disabled]="prescriptionLoading">
+          ↻ Actualiser
+        </button>
+      </div>
+
+      <div class="prescription-summary">
+        <div class="prescription-summary-icon">📋</div>
+        <div>
+          <span>Ordonnances disponibles</span>
+          <strong>{{ prescriptionCount }}</strong>
+        </div>
+      </div>
+
+      <div *ngIf="dispensingMessage" class="success-message">
+        {{ dispensingMessage }}
+      </div>
+
+      <div *ngIf="dispensingError" class="error-message">
+        {{ dispensingError }}
+      </div>
+
+      <div *ngIf="prescriptionLoading" class="loading-message" role="status">
+        Chargement des ordonnances...
+      </div>
+
+      <div
+        *ngIf="!prescriptionLoading && prescriptionError"
+        class="error-message"
+        role="alert">
+
+        {{ prescriptionError }}
+
+        <button
+          type="button"
+          class="secondary-button"
+          (click)="loadPrescriptions()">
+          Réessayer
+        </button>
+
+      </div>
+
+      <div
+        class="content-card"
+        *ngIf="!prescriptionLoading && !prescriptionError && prescriptions.length === 0">
+
+        <div class="empty-prescriptions">
+          <div>📭</div>
+          <h3>Aucune ordonnance disponible</h3>
+          <p>Les ordonnances actives et valides apparaîtront ici.</p>
+        </div>
+
+      </div>
+
+      <div
+        class="content-card"
+        *ngIf="!prescriptionLoading && prescriptions.length > 0">
+
+        <div class="table-header">
+          <h3>Liste des ordonnances</h3>
+          <span>{{ prescriptions.length }} ordonnance(s)</span>
+        </div>
+
+        <div class="table-container">
+
+          <table>
+            <thead>
+              <tr>
+                <th>N°</th>
+                <th>Patient</th>
+                <th>Médecin</th>
+                <th>Date de création</th>
+                <th>Valable jusqu'au</th>
+                <th>Statut</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+
+            <tbody>
+
+              <tr *ngFor="let prescription of prescriptions">
+
+                <td><strong>#{{ prescription.id }}</strong></td>
+
+                <td>{{ prescription.patientName }}</td>
+
+                <td>Dr {{ prescription.doctorName }}</td>
+
+                <td>
+                  {{ formatPrescriptionDate(prescription.createdAt) }}
+                </td>
+
+                <td>
+                  {{ formatPrescriptionDate(prescription.validUntil) }}
+                </td>
+
+                <td>
+                  <span class="prescription-status">
+                    {{ prescription.status }}
+                  </span>
+                </td>
+
+                <td>
+                  <button
+                    type="button"
+                    class="edit-button"
+                    (click)="viewPrescription(prescription)">
+                    Consulter
+                  </button>
+                </td>
+
+              </tr>
+
+            </tbody>
+          </table>
+
+        </div>
+      </div>
+
+      <!-- PRESCRIPTION DETAILS -->
+
+      <div
+        class="content-card prescription-details"
+        *ngIf="selectedPrescription as prescription">
+
+        <div class="table-header">
+
+          <div>
+            <h3>Détails de l'ordonnance #{{ prescription.id }}</h3>
+
+            <p>
+              Patient : {{ prescription.patientName }}
+              · Médecin : Dr {{ prescription.doctorName }}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            class="secondary-button"
+            (click)="closePrescriptionDetails()">
+            Fermer
+          </button>
+
+        </div>
+
+        <div class="prescription-info">
+
+          <div>
+            <span>Créée le</span>
+            <strong>
+              {{ formatPrescriptionDate(prescription.createdAt) }}
+            </strong>
+          </div>
+
+          <div>
+            <span>Valable jusqu'au</span>
+            <strong>
+              {{ formatPrescriptionDate(prescription.validUntil) }}
+            </strong>
+          </div>
+
+          <div>
+            <span>Statut</span>
+            <strong>{{ prescription.status }}</strong>
+          </div>
+
+        </div>
+
+        <div class="prescription-notes" *ngIf="prescription.notes">
+          <strong>Notes du médecin</strong>
+          <p>{{ prescription.notes }}</p>
+        </div>
+
+        <h4>Médicaments prescrits</h4>
+
+        <div class="prescription-medicine-list">
+
+          <article
+            class="prescription-medicine"
+            *ngFor="let item of prescription.items">
+
+            <div class="prescription-medicine-heading">
+              <strong>{{ item.medicineName }}</strong>
+              <span>{{ item.dosage }}</span>
+            </div>
+
+            <div class="prescription-medicine-meta">
+              <span><b>Fréquence :</b> {{ item.frequency }}</span>
+              <span><b>Durée :</b> {{ item.duration }}</span>
+              <span><b>Quantité :</b> {{ item.quantity }}</span>
+            </div>
+
+            <p *ngIf="item.instructions">
+              <b>Instructions :</b> {{ item.instructions }}
+            </p>
+
+          </article>
+
+        </div>
+
+        <!-- DISPENSE BUTTON -->
+
+        <div
+          *ngIf="prescription.status === 'ACTIVE'"
+          class="form-actions">
+
+          <button
+            type="button"
+            class="primary-button"
+            (click)="dispensePrescription(prescription)"
+            [disabled]="dispensingInProgressId === prescription.id">
+
+            {{
+              dispensingInProgressId === prescription.id
+                ? 'Délivrance en cours...'
+                : '✓ Délivrer cette ordonnance'
+            }}
+
+          </button>
+
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- ================= DISPENSING HISTORY ================= -->
+
+    <section *ngIf="activeSection === 'history'">
+
+      <div class="section-heading">
+
+        <div>
+          <h2>Historique des délivrances</h2>
+          <p>Consultez les ordonnances déjà délivrées par votre pharmacie.</p>
+        </div>
+
+        <button
+          type="button"
+          class="secondary-button"
+          (click)="loadDispensingHistory()"
+          [disabled]="historyLoading">
+          ↻ Actualiser
+        </button>
+
+      </div>
+
+      <div class="prescription-summary">
+        <div class="prescription-summary-icon">📜</div>
+
+        <div>
+          <span>Total des délivrances</span>
+          <strong>{{ historyCount }}</strong>
+        </div>
+      </div>
+
+      <p *ngIf="historyLoading" class="loading-message">
+        Chargement de l'historique...
+      </p>
+
+      <div *ngIf="historyError" class="error-message">
+        {{ historyError }}
+      </div>
+
+      <div
+        class="content-card"
+        *ngIf="!historyLoading && !historyError && dispensingHistory.length === 0">
+
+        <div class="empty-prescriptions">
+          <div>📭</div>
+          <h3>Aucune délivrance enregistrée</h3>
+          <p>Les ordonnances délivrées apparaîtront ici.</p>
+        </div>
+
+      </div>
+
+      <div
+        class="content-card"
+        *ngIf="!historyLoading && dispensingHistory.length > 0">
+
+        <div class="table-header">
+          <h3>Liste des délivrances</h3>
+          <span>{{ historyCount }} délivrance(s)</span>
+        </div>
+
+        <div class="table-container">
+
+          <table>
+            <thead>
+              <tr>
+                <th>N° ordonnance</th>
+                <th>Patient</th>
+                <th>Médecin</th>
+                <th>Date ordonnance</th>
+                <th>Date délivrance</th>
+                <th>Statut</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+
+            <tbody>
+
+              <tr *ngFor="let prescription of dispensingHistory">
+
+                <td>
+                  <strong>#{{ prescription.id }}</strong>
+                </td>
+
+                <td>{{ prescription.patientName }}</td>
+
+                <td>Dr {{ prescription.doctorName }}</td>
+
+                <td>
+                  {{ formatPrescriptionDate(prescription.createdAt) }}
+                </td>
+
+                <td>
+                  {{ formatDateTime(prescription.dispensedAt) }}
+                </td>
+
+                <td>
+                  <span class="prescription-status">
+                    {{ prescription.status }}
+                  </span>
+                </td>
+
+                <td>
+                  <button
+                    type="button"
+                    class="edit-button"
+                    (click)="viewHistoryDetails(prescription)">
+                    Détails
+                  </button>
+                </td>
+
+              </tr>
+
+            </tbody>
+          </table>
+
+        </div>
+      </div>
+
+      <p *ngIf="historyDetailsLoading" class="loading-message">
+        Chargement des détails...
+      </p>
+
+      <!-- HISTORY DETAILS -->
+
+      <div
+        class="content-card prescription-details"
+        *ngIf="selectedHistoryPrescription as prescription">
+
+        <div class="table-header">
+
+          <div>
+            <h3>Détails de la délivrance #{{ prescription.id }}</h3>
+
+            <p>
+              Patient : {{ prescription.patientName }}
+              · Médecin : Dr {{ prescription.doctorName }}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            class="secondary-button"
+            (click)="closeHistoryDetails()">
+            Fermer
+          </button>
+
+        </div>
+
+        <div class="prescription-info">
+
+          <div>
+            <span>Date de création</span>
+            <strong>
+              {{ formatPrescriptionDate(prescription.createdAt) }}
+            </strong>
+          </div>
+
+          <div>
+            <span>Date de délivrance</span>
+            <strong>
+              {{ formatDateTime(prescription.dispensedAt) }}
+            </strong>
+          </div>
+
+          <div>
+            <span>Statut</span>
+            <strong>{{ prescription.status }}</strong>
+          </div>
+
+        </div>
+
+        <div class="prescription-notes" *ngIf="prescription.notes">
+          <strong>Notes du médecin</strong>
+          <p>{{ prescription.notes }}</p>
+        </div>
+
+        <h4>Médicaments délivrés</h4>
+
+        <div class="prescription-medicine-list">
+
+          <article
+            class="prescription-medicine"
+            *ngFor="let item of prescription.items">
+
+            <div class="prescription-medicine-heading">
+              <strong>{{ item.medicineName }}</strong>
+              <span>{{ item.dosage }}</span>
+            </div>
+
+            <div class="prescription-medicine-meta">
+              <span><b>Fréquence :</b> {{ item.frequency }}</span>
+              <span><b>Durée :</b> {{ item.duration }}</span>
+              <span><b>Quantité :</b> {{ item.quantity }}</span>
+            </div>
+
+            <p *ngIf="item.instructions">
+              <b>Instructions :</b> {{ item.instructions }}
+            </p>
+
+          </article>
+
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- ================= ALERTS ================= -->
+
+    <section *ngIf="activeSection === 'alerts'">
+
+      <div class="section-heading">
+
+        <div>
+          <h2>Alertes de stock</h2>
+          <p>Suivez les médicaments dont la quantité est faible.</p>
+        </div>
+
+        <button
+          class="secondary-button"
+          (click)="loadStock()">
+          Actualiser
+        </button>
+
+      </div>
+
+      <div *ngIf="errorMessage" class="error-message">
+        {{ errorMessage }}
+      </div>
+
+      <div *ngIf="loading" class="loading-message">
+        Chargement des alertes...
+      </div>
+
+      <div *ngIf="!loading">
+
+        <div
+          class="alert-item"
+          *ngFor="let stock of stocks"
+          [hidden]="!stock.isLowStock">
+
+          <div>
+            <h3>{{ stock.medicineName }}</h3>
+
+            <p>
+              Quantité actuelle : {{ stock.quantity }}
+            </p>
+
+            <p>
+              Seuil minimum : {{ stock.minimumStock }}
+            </p>
+          </div>
+
+          <span class="status low">
+            {{
+              stock.quantity === 0
+                ? 'Rupture de stock'
+                : 'Stock faible'
+            }}
+          </span>
+
+        </div>
+
+        <div
+          class="success-message"
+          *ngIf="lowStockCount === 0">
+
+          <p>Aucune alerte. Tous les stocks sont suffisants.</p>
+
+        </div>
+
+      </div>
+
+    </section>
+
+  </main>
+
+</div>

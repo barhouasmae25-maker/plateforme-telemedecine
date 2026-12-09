@@ -1,453 +1,1118 @@
+<div class="patient-layout">
 
-<div class="patient-page">
+  <!-- ================= SIDEBAR ================= -->
+  <aside class="sidebar" [class.sidebar-open]="isSidebarOpen">
 
-  <header class="page-header">
-    <div>
-      <span class="page-label">ESPACE PATIENT</span>
-      <h1>Mon espace patient</h1>
-      <p>Gérez vos informations personnelles et vos consultations.</p>
+    <div class="brand">
+      <div class="brand-icon">+</div>
+      <div class="brand-text">
+        <h2>TeleMed</h2>
+        <span>Espace patient</span>
+      </div>
     </div>
-  </header>
 
-  <!-- ================================= -->
-  <!-- MESSAGES PROFIL -->
-  <!-- ================================= -->
+    <div class="sidebar-label">MENU PRINCIPAL</div>
 
-  <div class="message loading-message" *ngIf="isLoading">
-    <span class="spinner"></span>
-    Chargement du profil...
-  </div>
+    <nav class="navigation">
 
-  <div class="message error-message" *ngIf="!isLoading && errorMessage">
-    {{ errorMessage }}
-    <button type="button" class="retry-button" (click)="loadProfile()">
-      Réessayer
-    </button>
-  </div>
+      <button
+        type="button"
+        class="nav-item"
+        [class.active]="activeSection === 'dashboard'"
+        (click)="setActiveSection('dashboard')">
+        <span class="nav-icon">▦</span>
+        <span>Dashboard</span>
+      </button>
 
-  <div class="message success-message" *ngIf="successMessage">
-    {{ successMessage }}
-  </div>
+      <button
+        type="button"
+        class="nav-item"
+        [class.active]="activeSection === 'doctors'"
+        (click)="setActiveSection('doctors')">
+        <span class="nav-icon">⚕</span>
+        <span>Médecins</span>
+      </button>
 
-  <!-- ================================= -->
-  <!-- PROFIL PATIENT -->
-  <!-- ================================= -->
+      <button
+        type="button"
+        class="nav-item"
+        [class.active]="activeSection === 'appointments'"
+        (click)="setActiveSection('appointments')">
+        <span class="nav-icon">▣</span>
+        <span>Mes rendez-vous</span>
+        <span class="nav-count" *ngIf="appointments.length > 0">
+          {{ appointments.length }}
+        </span>
+      </button>
 
-  <section class="profile-card" *ngIf="!isLoading && profile">
+      <button
+        type="button"
+        class="nav-item"
+        [class.active]="activeSection === 'prescriptions'"
+        (click)="setActiveSection('prescriptions')">
+        <span class="nav-icon">▤</span>
+        <span>Mes ordonnances</span>
+      </button>
 
-    <div class="profile-card-header">
-      <div>
-        <h2>Informations personnelles</h2>
-        <p>Vos informations de compte patient.</p>
+      <button
+        type="button"
+        class="nav-item"
+        [class.active]="activeSection === 'notifications'"
+        (click)="setActiveSection('notifications')">
+        <span class="nav-icon">♧</span>
+        <span>Notifications</span>
+        <span class="nav-count" *ngIf="unreadCount > 0">
+          {{ unreadCount }}
+        </span>
+      </button>
+
+    </nav>
+
+    <div class="sidebar-label secondary-label">MON COMPTE</div>
+
+    <nav class="navigation">
+
+      <button
+        type="button"
+        class="nav-item"
+        [class.active]="activeSection === 'profile'"
+        (click)="setActiveSection('profile')">
+        <span class="nav-icon">♙</span>
+        <span>Mon profil</span>
+      </button>
+
+      <button
+        type="button"
+        class="nav-item"
+        [class.active]="activeSection === 'settings'"
+        (click)="setActiveSection('settings')">
+        <span class="nav-icon">⚙</span>
+        <span>Paramètres</span>
+      </button>
+
+    </nav>
+
+    <div class="sidebar-bottom">
+
+      <div class="patient-profile-mini">
+        <div class="avatar">
+          {{ profile?.firstName?.charAt(0) || 'P' }}
+        </div>
+
+        <div class="profile-info">
+          <strong>
+            {{ profile?.firstName || 'Patient' }}
+            {{ profile?.lastName || '' }}
+          </strong>
+          <span>Espace patient</span>
+        </div>
       </div>
 
       <button
-        *ngIf="!isEditing"
         type="button"
-        class="edit-button"
-        (click)="startEditing()">
-        Modifier mon profil
+        class="logout-button"
+        (click)="setActiveSection('profile')">
+        <span>♙</span>
+        Mon compte
       </button>
-    </div>
-
-    <!-- Consultation du profil -->
-
-    <div class="profile-grid" *ngIf="!isEditing">
-
-      <div class="profile-field">
-        <span>Prénom</span>
-        <strong>{{ profile.firstName || 'Non renseigné' }}</strong>
-      </div>
-
-      <div class="profile-field">
-        <span>Nom</span>
-        <strong>{{ profile.lastName || 'Non renseigné' }}</strong>
-      </div>
-
-      <div class="profile-field">
-        <span>Adresse e-mail</span>
-        <strong>{{ profile.email || 'Non renseignée' }}</strong>
-      </div>
-
-      <div class="profile-field">
-        <span>Téléphone</span>
-        <strong>{{ profile.phoneNumber || 'Non renseigné' }}</strong>
-      </div>
-
-      <div class="profile-field">
-        <span>Date de naissance</span>
-        <strong>
-          {{ profile.dateOfBirth ? (profile.dateOfBirth | date:'dd/MM/yyyy') : 'Non renseignée' }}
-        </strong>
-      </div>
 
     </div>
 
-    <!-- Modification du profil -->
+  </aside>
 
-    <form
-      *ngIf="isEditing"
-      [formGroup]="patientForm"
-      (ngSubmit)="saveProfile()"
-      class="profile-form">
+  <!-- OVERLAY MOBILE -->
+  <div
+    class="sidebar-overlay"
+    *ngIf="isSidebarOpen"
+    (click)="toggleSidebar()">
+  </div>
 
-      <div class="form-grid">
+  <!-- ================= MAIN CONTENT ================= -->
+  <main class="main-content">
 
-        <div class="form-group">
-          <label for="firstName">Prénom</label>
-          <input
-            id="firstName"
-            type="text"
-            formControlName="firstName"
-            placeholder="Votre prénom">
+    <!-- HEADER -->
+    <header class="topbar">
 
-          <small
-            class="field-error"
-            *ngIf="patientForm.controls.firstName.touched &&
-                   patientForm.controls.firstName.invalid">
-            Le prénom est obligatoire et doit contenir au moins 2 caractères.
-          </small>
-        </div>
+      <div class="topbar-left">
 
-        <div class="form-group">
-          <label for="lastName">Nom</label>
-          <input
-            id="lastName"
-            type="text"
-            formControlName="lastName"
-            placeholder="Votre nom">
-
-          <small
-            class="field-error"
-            *ngIf="patientForm.controls.lastName.touched &&
-                   patientForm.controls.lastName.invalid">
-            Le nom est obligatoire et doit contenir au moins 2 caractères.
-          </small>
-        </div>
-
-        <div class="form-group">
-          <label for="phoneNumber">Téléphone</label>
-          <input
-            id="phoneNumber"
-            type="tel"
-            formControlName="phoneNumber"
-            placeholder="Votre numéro de téléphone">
-        </div>
-
-        <div class="form-group">
-          <label for="dateOfBirth">Date de naissance</label>
-          <input
-            id="dateOfBirth"
-            type="date"
-            formControlName="dateOfBirth">
-        </div>
-
-        <div class="form-group full-width">
-          <label for="email">Adresse e-mail</label>
-          <input
-            id="email"
-            type="email"
-            [value]="profile.email"
-            disabled>
-          <small>L'adresse e-mail ne peut pas être modifiée ici.</small>
-        </div>
-
-      </div>
-
-      <div class="form-actions">
         <button
           type="button"
-          class="cancel-button"
-          (click)="cancelEditing()"
-          [disabled]="isSaving">
-          Annuler
+          class="menu-toggle"
+          (click)="toggleSidebar()">
+          ☰
         </button>
+
+        <div>
+          <p class="eyebrow">ESPACE PATIENT</p>
+
+          <h1>
+            {{
+              activeSection === 'dashboard' ? 'Dashboard' :
+              activeSection === 'doctors' ? 'Médecins disponibles' :
+              activeSection === 'appointments' ? 'Mes rendez-vous' :
+              activeSection === 'prescriptions' ? 'Mes ordonnances' :
+              activeSection === 'notifications' ? 'Notifications' :
+              activeSection === 'profile' ? 'Mon profil' :
+              'Paramètres'
+            }}
+          </h1>
+        </div>
+
+      </div>
+
+      <div class="topbar-right">
 
         <button
-          type="submit"
-          class="save-button"
-          [disabled]="isSaving || patientForm.invalid">
-
-          <span class="spinner" *ngIf="isSaving"></span>
-
-          {{ isSaving ? 'Enregistrement...' : 'Enregistrer' }}
-        </button>
-      </div>
-
-    </form>
-
-  </section>
-
-  <!-- ================================= -->
-  <!-- RESERVATION RENDEZ-VOUS -->
-  <!-- ================================= -->
-
-  <section class="appointment-card">
-
-    <div class="section-header">
-      <div>
-        <span class="section-label">CONSULTATION</span>
-        <h2>Prendre un rendez-vous</h2>
-        <p>Choisissez un médecin et votre créneau de consultation.</p>
-      </div>
-    </div>
-
-    <div class="message loading-message" *ngIf="isLoadingDoctors">
-      <span class="spinner"></span>
-      Chargement des médecins disponibles...
-    </div>
-
-    <div
-      class="message error-message"
-      *ngIf="!isLoadingDoctors && doctors.length === 0">
-      Aucun médecin disponible pour le moment.
-      <button
-        type="button"
-        class="retry-button"
-        (click)="loadAvailableDoctors()">
-        Réessayer
-      </button>
-    </div>
-
-    <div class="message error-message" *ngIf="appointmentError">
-      {{ appointmentError }}
-    </div>
-
-    <div class="message success-message" *ngIf="appointmentSuccess">
-      {{ appointmentSuccess }}
-    </div>
-
-    <form
-      *ngIf="!isLoadingDoctors && doctors.length > 0"
-      [formGroup]="appointmentForm"
-      (ngSubmit)="bookAppointment()"
-      class="appointment-form">
-
-      <div class="form-grid">
-
-        <div class="form-group full-width">
-          <label for="doctorId">Médecin</label>
-
-          <select id="doctorId" formControlName="doctorId">
-            <option [ngValue]="null">Choisissez un médecin</option>
-
-            <option
-              *ngFor="let doctor of doctors"
-              [ngValue]="doctor.id">
-              Dr {{ doctor.firstName }} {{ doctor.lastName }}
-              — {{ doctor.specialty }}
-            </option>
-          </select>
-
-          <small
-            class="field-error"
-            *ngIf="appointmentForm.controls.doctorId.touched &&
-                   appointmentForm.controls.doctorId.invalid">
-            Veuillez sélectionner un médecin.
-          </small>
-        </div>
-
-        <div
-          class="doctor-preview full-width"
-          *ngIf="appointmentForm.value.doctorId as selectedDoctorId">
-
-          <ng-container *ngFor="let doctor of doctors">
-            <div class="doctor-preview-content" *ngIf="doctor.id === selectedDoctorId">
-              <div>
-                <strong>Dr {{ doctor.firstName }} {{ doctor.lastName }}</strong>
-                <span>{{ doctor.specialty }}</span>
-                <span *ngIf="doctor.clinicAddress">
-                  {{ doctor.clinicAddress }}
-                </span>
-              </div>
-
-              <div class="doctor-fee">
-                {{ doctor.consultationFee | number:'1.2-2' }} DH
-                <small>Par consultation</small>
-              </div>
-            </div>
-          </ng-container>
-
-        </div>
-
-        <div class="form-group">
-          <label for="appointmentDate">Date du rendez-vous</label>
-          <input
-            id="appointmentDate"
-            type="date"
-            formControlName="appointmentDate"
-            [min]="minimumDate">
-
-          <small
-            class="field-error"
-            *ngIf="appointmentForm.controls.appointmentDate.touched &&
-                   appointmentForm.controls.appointmentDate.invalid">
-            Veuillez choisir une date.
-          </small>
-        </div>
-
-        <div class="form-group">
-          <label for="appointmentTime">Heure du rendez-vous</label>
-          <input
-            id="appointmentTime"
-            type="time"
-            formControlName="appointmentTime">
-
-          <small
-            class="field-error"
-            *ngIf="appointmentForm.controls.appointmentTime.touched &&
-                   appointmentForm.controls.appointmentTime.invalid">
-            Veuillez choisir une heure.
-          </small>
-        </div>
-
-        <div class="form-group full-width">
-          <label for="reason">Motif de consultation</label>
-          <textarea
-            id="reason"
-            rows="4"
-            formControlName="reason"
-            placeholder="Décrivez brièvement le motif de votre consultation...">
-          </textarea>
-
-          <small>Facultatif — 1000 caractères maximum.</small>
-        </div>
-
-      </div>
-
-      <div class="appointment-info">
-        <span><strong>Durée :</strong> 30 minutes</span>
-        <span><strong>Statut initial :</strong> En attente de confirmation</span>
-      </div>
-
-      <div class="form-actions">
-        <button
-          type="submit"
-          class="save-button"
-          [disabled]="isBooking || appointmentForm.invalid">
-
-          <span class="spinner" *ngIf="isBooking"></span>
-
-          {{ isBooking ? 'Envoi en cours...' : 'Demander un rendez-vous' }}
-        </button>
-      </div>
-
-    </form>
-
-  </section>
-
-  <!-- ================================= -->
-  <!-- MES RENDEZ-VOUS -->
-  <!-- ================================= -->
-
-  <section class="appointments-list-card">
-
-    <div class="section-header">
-      <div>
-        <span class="section-label">SUIVI</span>
-        <h2>Mes rendez-vous</h2>
-        <p>Consultez les demandes et les confirmations de vos consultations.</p>
-      </div>
-
-      <button
-        type="button"
-        class="refresh-button"
-        (click)="loadAppointments()"
-        [disabled]="isLoadingAppointments">
-        Actualiser
-      </button>
-    </div>
-
-    <div class="message loading-message" *ngIf="isLoadingAppointments">
-      <span class="spinner"></span>
-      Chargement de vos rendez-vous...
-    </div>
-
-    <div
-      class="empty-state"
-      *ngIf="!isLoadingAppointments && appointments.length === 0">
-
-      <h3>Aucun rendez-vous</h3>
-      <p>Vos demandes de consultation apparaîtront ici.</p>
-    </div>
-
-    <div
-      class="appointments-list"
-      *ngIf="!isLoadingAppointments && appointments.length > 0">
-
-      <article
-        class="appointment-item"
-        *ngFor="let appointment of appointments">
-
-        <div class="appointment-item-header">
-          <div>
-            <h3>
-              Dr {{ appointment.doctorFirstName }}
-              {{ appointment.doctorLastName }}
-            </h3>
-            <span class="appointment-specialty">
-              {{ appointment.specialty }}
-            </span>
-          </div>
-
-          <span
-            class="status-badge"
-            [ngClass]="getStatusClass(appointment.status)">
-            {{ getStatusLabel(appointment.status) }}
+          type="button"
+          class="notification-button"
+          (click)="setActiveSection('notifications')">
+          ♧
+          <span *ngIf="unreadCount > 0">
+            {{ unreadCount }}
           </span>
-        </div>
+        </button>
 
-        <div class="appointment-details">
-
-          <div>
-            <span>Date</span>
-            <strong>{{ appointment.startAt | date:'dd/MM/yyyy' }}</strong>
+        <div class="topbar-user">
+          <div class="topbar-avatar">
+            {{ profile?.firstName?.charAt(0) || 'P' }}
           </div>
 
           <div>
-            <span>Heure</span>
             <strong>
-              {{ appointment.startAt | date:'HH:mm' }}
-              – {{ appointment.endAt | date:'HH:mm' }}
+              {{ profile?.firstName || 'Patient' }}
             </strong>
+            <span>Patient</span>
+          </div>
+        </div>
+
+      </div>
+
+    </header>
+
+    <!-- PAGE CONTENT -->
+    <div class="page-content">
+
+      <!-- GLOBAL MESSAGES -->
+      <div class="notice error-notice" *ngIf="errorMessage">
+        {{ errorMessage }}
+      </div>
+
+      <div class="notice success-notice" *ngIf="successMessage">
+        {{ successMessage }}
+      </div>
+
+      <!-- ====================================== -->
+      <!-- DASHBOARD -->
+      <!-- ====================================== -->
+
+      <section *ngIf="activeSection === 'dashboard'">
+
+        <div class="welcome-banner">
+
+          <div class="welcome-text">
+            <span class="welcome-label">VOTRE ESPACE SANTÉ</span>
+
+            <h2>
+              Bonjour {{ profile?.firstName || 'et bienvenue' }} !
+            </h2>
+
+            <p>
+              Gérez votre santé, consultez vos rendez-vous
+              et échangez avec vos médecins.
+            </p>
+
+            <button
+              type="button"
+              class="welcome-button"
+              (click)="setActiveSection('doctors')">
+              Prendre un rendez-vous
+              <span>→</span>
+            </button>
           </div>
 
-          <div>
-            <span>Motif</span>
-            <strong>{{ appointment.reason || 'Non renseigné' }}</strong>
+          <div class="welcome-decoration">
+            <span>✚</span>
           </div>
 
         </div>
 
-        <div
-          class="appointment-actions"
-          *ngIf="appointment.status === 'Pending' ||
-                 appointment.status === 'Confirmed'">
+        <!-- STATISTICS -->
+        <div class="stats-grid">
+
+          <article class="stat-card">
+            <div class="stat-top">
+              <div class="stat-icon blue-icon">▣</div>
+              <span class="stat-tag">Rendez-vous</span>
+            </div>
+
+            <h2>{{ appointments.length }}</h2>
+            <p>Total de mes rendez-vous</p>
+          </article>
+
+          <article class="stat-card">
+            <div class="stat-top">
+              <div class="stat-icon green-icon">⚕</div>
+              <span class="stat-tag">Médecins</span>
+            </div>
+
+            <h2>{{ doctors.length }}</h2>
+            <p>Médecins disponibles</p>
+          </article>
+
+          <article class="stat-card">
+            <div class="stat-top">
+              <div class="stat-icon purple-icon">▤</div>
+              <span class="stat-tag">Ordonnances</span>
+            </div>
+
+            <h2>{{ prescriptions.length }}</h2>
+            <p>Mes ordonnances</p>
+          </article>
+
+          <article class="stat-card">
+            <div class="stat-top">
+              <div class="stat-icon orange-icon">♧</div>
+              <span class="stat-tag">Notifications</span>
+            </div>
+
+            <h2>{{ unreadCount }}</h2>
+            <p>Notifications non lues</p>
+          </article>
+
+        </div>
+
+        <!-- QUICK ACTIONS -->
+        <div class="content-card">
+
+          <div class="section-heading">
+            <div>
+              <h2>Accès rapides</h2>
+              <p>Accédez facilement aux services de votre espace.</p>
+            </div>
+          </div>
+
+          <div class="quick-actions">
+
+            <button
+              type="button"
+              class="quick-action"
+              (click)="setActiveSection('doctors')">
+              <span class="quick-icon">⚕</span>
+              <strong>Consulter les médecins</strong>
+              <small>Choisir un médecin</small>
+            </button>
+
+            <button
+              type="button"
+              class="quick-action"
+              (click)="setActiveSection('appointments')">
+              <span class="quick-icon">▣</span>
+              <strong>Mes rendez-vous</strong>
+              <small>Suivre mes réservations</small>
+            </button>
+
+            <button
+              type="button"
+              class="quick-action"
+              (click)="setActiveSection('prescriptions')">
+              <span class="quick-icon">▤</span>
+              <strong>Mes ordonnances</strong>
+              <small>Consulter mes prescriptions</small>
+            </button>
+
+            <button
+              type="button"
+              class="quick-action"
+              (click)="setActiveSection('profile')">
+              <span class="quick-icon">♙</span>
+              <strong>Mon profil</strong>
+              <small>Modifier mes informations</small>
+            </button>
+
+          </div>
+
+        </div>
+
+        <!-- RECENT APPOINTMENTS -->
+        <div class="content-card">
+
+          <div class="section-heading">
+            <div>
+              <h2>Mes derniers rendez-vous</h2>
+              <p>Un aperçu de vos réservations récentes.</p>
+            </div>
+
+            <button
+              type="button"
+              class="text-button"
+              (click)="setActiveSection('appointments')">
+              Voir tout →
+            </button>
+          </div>
+
+          <div *ngIf="isLoadingAppointments" class="loading-state">
+            Chargement des rendez-vous...
+          </div>
+
+          <div
+            *ngIf="!isLoadingAppointments && appointments.length === 0"
+            class="empty-state">
+            <span>▣</span>
+            <h3>Aucun rendez-vous</h3>
+            <p>Vous n'avez pas encore de rendez-vous.</p>
+          </div>
+
+          <div
+            class="appointment-row"
+            *ngFor="let appointment of appointments | slice:0:3">
+
+            <div class="appointment-icon">▣</div>
+
+            <div class="appointment-info">
+              <strong>
+                Dr {{ appointment.doctorFirstName }}
+                {{ appointment.doctorLastName }}
+              </strong>
+
+              <span>
+                Rendez-vous #{{ appointment.appointmentId }}
+              </span>
+            </div>
+
+            <span
+              class="status-badge"
+              [ngClass]="getStatusClass(appointment.status)">
+              {{ getStatusLabel(appointment.status) }}
+            </span>
+
+          </div>
+
+        </div>
+
+      </section>
+
+      <!-- ====================================== -->
+      <!-- MÉDECINS -->
+      <!-- ====================================== -->
+
+      <section *ngIf="activeSection === 'doctors'">
+
+        <div class="section-intro">
+          <div>
+            <h2>Nos médecins</h2>
+            <p>
+              Consultez les médecins disponibles et prenez votre rendez-vous.
+            </p>
+          </div>
 
           <button
             type="button"
-            class="cancel-appointment-button"
-            (click)="cancelAppointment(appointment)"
-            [disabled]="cancellingAppointmentId === appointment.appointmentId">
-
-            <span
-              class="spinner"
-              *ngIf="cancellingAppointmentId === appointment.appointmentId">
-            </span>
-
-            {{
-              cancellingAppointmentId === appointment.appointmentId
-                ? 'Annulation...'
-                : 'Annuler le rendez-vous'
-            }}
+            class="secondary-button"
+            (click)="loadAvailableDoctors()"
+            [disabled]="isLoadingDoctors">
+            ↻ Actualiser
           </button>
+        </div>
+
+        <div class="notice error-notice" *ngIf="appointmentError">
+          {{ appointmentError }}
+        </div>
+
+        <div *ngIf="isLoadingDoctors" class="loading-state">
+          Chargement des médecins...
+        </div>
+
+        <div
+          *ngIf="!isLoadingDoctors && doctors.length === 0"
+          class="empty-state">
+          <span>⚕</span>
+          <h3>Aucun médecin disponible</h3>
+          <p>La liste des médecins est actuellement vide.</p>
+        </div>
+
+        <div class="doctors-grid" *ngIf="doctors.length > 0">
+
+          <article class="doctor-card" *ngFor="let doctor of doctors">
+
+            <div class="doctor-avatar">⚕</div>
+
+            <div class="doctor-info">
+              <h3>
+                Dr {{ doctor.firstName }} {{ doctor.lastName }}
+              </h3>
+
+              <p>{{ doctor.specialty }}</p>
+            </div>
+
+            <button
+              type="button"
+              class="primary-button"
+              (click)="appointmentForm.patchValue({ doctorId: doctor.id }); setActiveSection('appointments')">
+              Prendre rendez-vous
+            </button>
+
+          </article>
 
         </div>
 
-      </article>
+      </section>
+
+      <!-- ====================================== -->
+      <!-- RENDEZ-VOUS -->
+      <!-- ====================================== -->
+
+      <section *ngIf="activeSection === 'appointments'">
+
+        <div class="section-intro">
+          <div>
+            <h2>Gestion de mes rendez-vous</h2>
+            <p>Réservez, consultez ou annulez vos rendez-vous.</p>
+          </div>
+        </div>
+
+        <!-- BOOK APPOINTMENT -->
+        <div class="content-card">
+
+          <div class="section-heading">
+            <div>
+              <h2>Prendre un rendez-vous</h2>
+              <p>Remplissez les informations ci-dessous.</p>
+            </div>
+          </div>
+
+          <div class="notice error-notice" *ngIf="appointmentError">
+            {{ appointmentError }}
+          </div>
+
+          <div class="notice success-notice" *ngIf="appointmentSuccess">
+            {{ appointmentSuccess }}
+          </div>
+
+          <form
+            [formGroup]="appointmentForm"
+            (ngSubmit)="bookAppointment()">
+
+            <div class="form-grid">
+
+              <div class="form-group full-width">
+                <label for="doctorId">Médecin</label>
+
+                <select
+                  id="doctorId"
+                  formControlName="doctorId">
+
+                  <option [ngValue]="null">
+                    Choisir un médecin
+                  </option>
+
+                  <option
+                    *ngFor="let doctor of doctors"
+                    [ngValue]="doctor.id">
+
+                    Dr {{ doctor.firstName }} {{ doctor.lastName }}
+                    - {{ doctor.specialty }}
+
+                  </option>
+
+                </select>
+
+                <small
+                  class="field-error"
+                  *ngIf="appointmentForm.controls.doctorId.touched &&
+                         appointmentForm.controls.doctorId.invalid">
+                  Veuillez choisir un médecin.
+                </small>
+              </div>
+
+              <div class="form-group">
+                <label for="appointmentDate">Date</label>
+
+                <input
+                  id="appointmentDate"
+                  type="date"
+                  formControlName="appointmentDate"
+                  [min]="minimumDate">
+              </div>
+
+              <div class="form-group">
+                <label for="appointmentTime">Heure</label>
+
+                <input
+                  id="appointmentTime"
+                  type="time"
+                  formControlName="appointmentTime">
+              </div>
+
+              <div class="form-group full-width">
+                <label for="reason">Motif du rendez-vous</label>
+
+                <textarea
+                  id="reason"
+                  rows="3"
+                  formControlName="reason"
+                  placeholder="Décrivez brièvement le motif de votre consultation...">
+                </textarea>
+              </div>
+
+            </div>
+
+            <button
+              type="submit"
+              class="primary-button"
+              [disabled]="isBooking">
+
+              {{ isBooking ? 'Réservation en cours...' : 'Confirmer le rendez-vous' }}
+
+            </button>
+
+          </form>
+
+        </div>
+
+        <!-- APPOINTMENT LIST -->
+        <div class="content-card">
+
+          <div class="section-heading">
+            <div>
+              <h2>Historique de mes rendez-vous</h2>
+              <p>Consultez le statut de vos réservations.</p>
+            </div>
+
+            <button
+              type="button"
+              class="secondary-button"
+              (click)="loadAppointments()"
+              [disabled]="isLoadingAppointments">
+              ↻ Actualiser
+            </button>
+          </div>
+
+          <div *ngIf="isLoadingAppointments" class="loading-state">
+            Chargement...
+          </div>
+
+          <div
+            *ngIf="!isLoadingAppointments && appointments.length === 0"
+            class="empty-state">
+            <span>▣</span>
+            <h3>Aucun rendez-vous</h3>
+            <p>Vos rendez-vous apparaîtront ici.</p>
+          </div>
+
+          <div
+            class="appointment-card"
+            *ngFor="let appointment of appointments">
+
+            <div class="appointment-card-header">
+
+              <div>
+                <h3>
+                  Dr {{ appointment.doctorFirstName }}
+                  {{ appointment.doctorLastName }}
+                </h3>
+
+                <p>
+                  Référence : #{{ appointment.appointmentId }}
+                </p>
+              </div>
+
+              <span
+                class="status-badge"
+                [ngClass]="getStatusClass(appointment.status)">
+                {{ getStatusLabel(appointment.status) }}
+              </span>
+
+            </div>
+
+            <div class="appointment-details">
+
+              <div>
+                <span class="detail-label">Motif</span>
+                <strong>{{ appointment.reason || 'Non renseigné' }}</strong>
+              </div>
+
+            </div>
+
+            <!-- VIDEO CONSULTATION -->
+            <div
+              class="consultation-box"
+              *ngIf="consultations[appointment.appointmentId] as consultation">
+
+              <h4>Consultation vidéo</h4>
+
+              <a
+                *ngIf="consultation.meetingUrl"
+                [href]="consultation.meetingUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="primary-button">
+                Rejoindre la consultation
+              </a>
+
+            </div>
+
+            <!-- PAYMENT -->
+            <div class="payment-area">
+
+              <div
+                class="notice success-notice"
+                *ngIf="paymentMessages[appointment.appointmentId]">
+                {{ paymentMessages[appointment.appointmentId] }}
+              </div>
+
+              <div
+                class="notice error-notice"
+                *ngIf="paymentErrors[appointment.appointmentId]">
+                {{ paymentErrors[appointment.appointmentId] }}
+              </div>
+
+              <button
+                type="button"
+                class="secondary-button"
+                *ngIf="appointment.status === 'Confirmed' &&
+                       !payments[appointment.appointmentId]"
+                (click)="initiatePayment(appointment.appointmentId)"
+                [disabled]="processingPaymentAppointmentId !== null">
+
+                {{
+                  processingPaymentAppointmentId === appointment.appointmentId
+                    ? 'Initialisation...'
+                    : 'Initialiser le paiement'
+                }}
+
+              </button>
+
+              <div *ngIf="payments[appointment.appointmentId] as payment">
+
+                <p>
+                  Paiement : {{ payment.status }}
+                </p>
+
+                <div class="payment-actions">
+
+                  <button
+                    type="button"
+                    class="primary-button"
+                    (click)="simulatePayment(payment.id, appointment.appointmentId, true)"
+                    [disabled]="processingSimulationPaymentId !== null">
+                    Simuler un paiement réussi
+                  </button>
+
+                  <button
+                    type="button"
+                    class="danger-button"
+                    (click)="simulatePayment(payment.id, appointment.appointmentId, false)"
+                    [disabled]="processingSimulationPaymentId !== null">
+                    Simuler un échec
+                  </button>
+
+                </div>
+
+              </div>
+
+            </div>
+
+            <!-- CANCEL -->
+            <div class="appointment-actions">
+
+              <button
+                type="button"
+                class="danger-button"
+                *ngIf="appointment.status === 'Pending' ||
+                       appointment.status === 'Confirmed'"
+                (click)="cancelAppointment(appointment)"
+                [disabled]="cancellingAppointmentId === appointment.appointmentId">
+
+                {{
+                  cancellingAppointmentId === appointment.appointmentId
+                    ? 'Annulation...'
+                    : 'Annuler le rendez-vous'
+                }}
+
+              </button>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      </section>
+
+      <!-- ====================================== -->
+      <!-- ORDONNANCES -->
+      <!-- ====================================== -->
+
+      <section *ngIf="activeSection === 'prescriptions'">
+
+        <div class="section-intro">
+          <div>
+            <h2>Mes ordonnances</h2>
+            <p>Retrouvez les prescriptions de vos médecins.</p>
+          </div>
+
+          <button
+            type="button"
+            class="secondary-button"
+            (click)="loadPrescriptions()"
+            [disabled]="isLoadingPrescriptions">
+            ↻ Actualiser
+          </button>
+        </div>
+
+        <div class="notice error-notice" *ngIf="prescriptionError">
+          {{ prescriptionError }}
+        </div>
+
+        <div
+          class="notice error-notice"
+          *ngIf="prescriptionDownloadError">
+          {{ prescriptionDownloadError }}
+        </div>
+
+        <div *ngIf="isLoadingPrescriptions" class="loading-state">
+          Chargement des ordonnances...
+        </div>
+
+        <div
+          *ngIf="!isLoadingPrescriptions && prescriptions.length === 0"
+          class="empty-state">
+          <span>▤</span>
+          <h3>Aucune ordonnance</h3>
+          <p>Vos ordonnances seront affichées dans cet espace.</p>
+        </div>
+
+        <div class="prescriptions-grid" *ngIf="prescriptions.length > 0">
+
+          <article
+            class="prescription-card"
+            *ngFor="let prescription of prescriptions">
+
+            <div class="prescription-icon">▤</div>
+
+            <div class="prescription-info">
+              <h3>Ordonnance #{{ prescription.id }}</h3>
+              <p>Prescription médicale</p>
+            </div>
+
+            <button
+              type="button"
+              class="primary-button"
+              (click)="downloadPrescriptionPdf(prescription)"
+              [disabled]="downloadingPrescriptionId !== null">
+
+              {{
+                downloadingPrescriptionId === prescription.id
+                  ? 'Téléchargement...'
+                  : 'Télécharger PDF'
+              }}
+
+            </button>
+
+          </article>
+
+        </div>
+
+      </section>
+
+      <!-- ====================================== -->
+      <!-- NOTIFICATIONS -->
+      <!-- ====================================== -->
+
+      <section *ngIf="activeSection === 'notifications'">
+
+        <div class="section-intro">
+          <div>
+            <h2>Mes notifications</h2>
+            <p>Suivez les informations et mises à jour de votre compte.</p>
+          </div>
+
+          <button
+            type="button"
+            class="secondary-button"
+            (click)="loadNotifications()"
+            [disabled]="isLoadingNotifications">
+            ↻ Actualiser
+          </button>
+        </div>
+
+        <div class="content-card">
+
+          <div class="section-heading">
+            <div>
+              <h2>Centre de notifications</h2>
+              <p>{{ unreadCount }} notification(s) non lue(s).</p>
+            </div>
+
+            <button
+              type="button"
+              class="text-button"
+              (click)="markAllNotificationsAsRead()"
+              [disabled]="unreadCount === 0 || isMarkingAllRead">
+
+              {{
+                isMarkingAllRead
+                  ? 'Traitement...'
+                  : 'Tout marquer comme lu'
+              }}
+
+            </button>
+          </div>
+
+          <div class="notice error-notice" *ngIf="notificationError">
+            {{ notificationError }}
+          </div>
+
+          <div *ngIf="isLoadingNotifications" class="loading-state">
+            Chargement des notifications...
+          </div>
+
+          <div
+            *ngIf="!isLoadingNotifications && notifications.length === 0"
+            class="empty-state">
+            <span>♧</span>
+            <h3>Aucune notification</h3>
+            <p>Vous n'avez pas encore reçu de notification.</p>
+          </div>
+
+          <div
+            class="notification-row"
+            *ngFor="let notification of notifications"
+            [class.unread]="!notification.isRead">
+
+            <div class="notification-icon">♧</div>
+
+            <div class="notification-content">
+              <strong>{{ notification.title }}</strong>
+              <p>{{ notification.message }}</p>
+            </div>
+
+            <button
+              type="button"
+              class="text-button"
+              *ngIf="!notification.isRead"
+              (click)="markNotificationAsRead(notification)"
+              [disabled]="markingNotificationId === notification.id">
+
+              {{
+                markingNotificationId === notification.id
+                  ? '...'
+                  : 'Marquer comme lu'
+              }}
+
+            </button>
+
+            <span class="read-label" *ngIf="notification.isRead">
+              Lu
+            </span>
+
+          </div>
+
+        </div>
+
+      </section>
+
+      <!-- ====================================== -->
+      <!-- PROFIL -->
+      <!-- ====================================== -->
+
+      <section *ngIf="activeSection === 'profile'">
+
+        <div class="section-intro">
+          <div>
+            <h2>Mon profil</h2>
+            <p>Consultez et modifiez vos informations personnelles.</p>
+          </div>
+        </div>
+
+        <div class="content-card">
+
+          <div *ngIf="isLoading" class="loading-state">
+            Chargement du profil...
+          </div>
+
+          <div class="profile-header" *ngIf="profile">
+
+            <div class="profile-avatar">
+              {{ profile.firstName?.charAt(0) || 'P' }}
+            </div>
+
+            <div>
+              <h2>
+                {{ profile.firstName }} {{ profile.lastName }}
+              </h2>
+              <p>Compte patient</p>
+            </div>
+
+            <button
+              type="button"
+              class="secondary-button"
+              *ngIf="!isEditing"
+              (click)="startEditing()">
+              ✎ Modifier le profil
+            </button>
+
+          </div>
+
+          <form
+            *ngIf="isEditing"
+            [formGroup]="patientForm"
+            (ngSubmit)="saveProfile()">
+
+            <div class="form-grid">
+
+              <div class="form-group">
+                <label for="firstName">Prénom</label>
+                <input
+                  id="firstName"
+                  type="text"
+                  formControlName="firstName">
+              </div>
+
+              <div class="form-group">
+                <label for="lastName">Nom</label>
+                <input
+                  id="lastName"
+                  type="text"
+                  formControlName="lastName">
+              </div>
+
+              <div class="form-group">
+                <label for="phoneNumber">Téléphone</label>
+                <input
+                  id="phoneNumber"
+                  type="tel"
+                  formControlName="phoneNumber">
+              </div>
+
+              <div class="form-group">
+                <label for="dateOfBirth">Date de naissance</label>
+                <input
+                  id="dateOfBirth"
+                  type="date"
+                  formControlName="dateOfBirth">
+              </div>
+
+            </div>
+
+            <div class="form-actions">
+
+              <button
+                type="submit"
+                class="primary-button"
+                [disabled]="isSaving">
+
+                {{ isSaving ? 'Enregistrement...' : 'Enregistrer les modifications' }}
+
+              </button>
+
+              <button
+                type="button"
+                class="secondary-button"
+                (click)="cancelEditing()"
+                [disabled]="isSaving">
+                Annuler
+              </button>
+
+            </div>
+
+          </form>
+
+          <div class="profile-details" *ngIf="profile && !isEditing">
+
+            <div class="profile-detail">
+              <span>Prénom</span>
+              <strong>{{ profile.firstName }}</strong>
+            </div>
+
+            <div class="profile-detail">
+              <span>Nom</span>
+              <strong>{{ profile.lastName }}</strong>
+            </div>
+
+            <div class="profile-detail">
+              <span>Téléphone</span>
+              <strong>{{ profile.phoneNumber || 'Non renseigné' }}</strong>
+            </div>
+
+            <div class="profile-detail">
+              <span>Date de naissance</span>
+              <strong>
+                {{ profile.dateOfBirth
+                  ? (profile.dateOfBirth | date:'dd/MM/yyyy')
+                  : 'Non renseignée' }}
+              </strong>
+            </div>
+
+          </div>
+
+        </div>
+
+      </section>
+
+      <!-- ====================================== -->
+      <!-- PARAMÈTRES -->
+      <!-- ====================================== -->
+
+      <section *ngIf="activeSection === 'settings'">
+
+        <div class="section-intro">
+          <div>
+            <h2>Paramètres</h2>
+            <p>Informations générales sur votre compte.</p>
+          </div>
+        </div>
+
+        <div class="content-card">
+
+          <div class="settings-item">
+            <div>
+              <h3>Informations personnelles</h3>
+              <p>Gérez vos coordonnées et vos informations de profil.</p>
+            </div>
+
+            <button
+              type="button"
+              class="secondary-button"
+              (click)="setActiveSection('profile')">
+              Consulter
+            </button>
+          </div>
+
+          <div class="settings-item">
+            <div>
+              <h3>Notifications</h3>
+              <p>Consultez les notifications reçues sur votre compte.</p>
+            </div>
+
+            <button
+              type="button"
+              class="secondary-button"
+              (click)="setActiveSection('notifications')">
+              Consulter
+            </button>
+          </div>
+
+          <div class="settings-item">
+            <div>
+              <h3>Rendez-vous</h3>
+              <p>Consultez et gérez vos réservations médicales.</p>
+            </div>
+
+            <button
+              type="button"
+              class="secondary-button"
+              (click)="setActiveSection('appointments')">
+              Consulter
+            </button>
+          </div>
+
+        </div>
+
+      </section>
 
     </div>
 
-  </section>
+  </main>
 
 </div>

@@ -1,0 +1,159 @@
+
+<div class="verification-page">
+
+  <main class="verification-card">
+
+    <!-- Logo -->
+    <header class="brand">
+      <div class="brand-icon">+</div>
+      <span>TELEMEDECINE</span>
+    </header>
+
+    <section class="page-heading">
+      <span class="eyebrow">SÉCURITÉ NUMÉRIQUE</span>
+      <h1>Vérification d'ordonnance</h1>
+      <p>
+        Vérification de l'authenticité de la signature numérique
+      </p>
+    </section>
+
+    <!-- Numéro de l'ordonnance -->
+    <div class="prescription-number" *ngIf="prescriptionId !== null">
+      Ordonnance <strong>#{{ prescriptionId }}</strong>
+    </div>
+
+    <!-- Chargement -->
+    <section class="status-section" *ngIf="isLoading">
+
+      <div class="loader"></div>
+
+      <h2>Vérification en cours...</h2>
+
+      <p>
+        Le serveur vérifie la signature numérique de cette ordonnance.
+      </p>
+
+    </section>
+
+    <!-- Résultat -->
+    <section
+      class="status-section"
+      *ngIf="!isLoading && result !== null"
+    >
+
+      <!-- Signature valide -->
+      <ng-container *ngIf="result.isValid; else invalidSignature">
+
+        <div class="status-icon success">
+          <span>✓</span>
+        </div>
+
+        <h2 class="success-text">
+          Signature valide
+        </h2>
+
+        <p class="result-message">
+          {{ result.message }}
+        </p>
+
+        <div class="result-details">
+
+          <div class="detail-row">
+            <span>Résultat</span>
+            <strong class="success-text">Authentique</strong>
+          </div>
+
+          <div class="detail-row">
+            <span>Algorithme</span>
+            <strong>RSA-PSS / SHA-256</strong>
+          </div>
+
+          <div class="detail-row">
+            <span>Vérification</span>
+            <strong>Réussie</strong>
+          </div>
+
+        </div>
+
+      </ng-container>
+
+      <!-- Signature invalide -->
+      <ng-template #invalidSignature>
+
+        <div class="status-icon invalid">
+          <span>!</span>
+        </div>
+
+        <h2 class="error-text">
+          Signature invalide
+        </h2>
+
+        <p class="result-message">
+          {{ result.message }}
+        </p>
+
+        <div class="result-details">
+
+          <div class="detail-row">
+            <span>Résultat</span>
+            <strong class="error-text">Non authentique</strong>
+          </div>
+
+          <div class="detail-row">
+            <span>Vérification</span>
+            <strong>Échec</strong>
+          </div>
+
+        </div>
+
+      </ng-template>
+
+    </section>
+
+    <!-- Erreur technique -->
+    <section
+      class="status-section"
+      *ngIf="!isLoading && errorMessage"
+    >
+
+      <div class="status-icon invalid">
+        <span>!</span>
+      </div>
+
+      <h2 class="error-text">
+        Vérification impossible
+      </h2>
+
+      <p class="result-message">
+        {{ errorMessage }}
+      </p>
+
+      <button
+        type="button"
+        class="retry-button"
+        (click)="verify()"
+      >
+        Réessayer
+      </button>
+
+    </section>
+
+    <!-- Confidentialité -->
+    <div class="security-note">
+      <span class="lock-icon">🔒</span>
+
+      <p>
+        Cette vérification est effectuée par le serveur.
+        Les informations médicales du patient restent confidentielles.
+      </p>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+      <span>© 2026 Telemedecine</span>
+      <span>Vérification sécurisée</span>
+    </footer>
+
+  </main>
+
+</div>

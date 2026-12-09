@@ -3,7 +3,9 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using Telemedecine.Api.Data;
 using Telemedecine.Api.DTOs;
 using Telemedecine.Api.Models;
 using Telemedecine.Api.Services.Interfaces;
@@ -15,6 +17,7 @@ public class AuthService : IAuthService
     private readonly UserManager<AppUser> _userManager;
     private readonly SignInManager<AppUser> _signInManager;
     private readonly IConfiguration _configuration;
+    private readonly AppDbContext _db;
 
     private static readonly string[] AllowedRoles =
     [
@@ -26,11 +29,13 @@ public class AuthService : IAuthService
     public AuthService(
         UserManager<AppUser> userManager,
         SignInManager<AppUser> signInManager,
-        IConfiguration configuration)
+        IConfiguration configuration,
+        AppDbContext db)
     {
         _userManager = userManager;
         _signInManager = signInManager;
         _configuration = configuration;
+        _db = db;
     }
 
     public async Task<AuthResult> RegisterAsync(
@@ -76,8 +81,7 @@ public class AuthService : IAuthService
             );
         }
 
-        // 4. Seuls ces rôles peuvent être demandés publiquement.
-        // Le rôle ADMIN ne peut jamais être choisi à l'inscription.
+        // 4. Vérification du rôle
         if (string.IsNullOrWhiteSpace(role) ||
             !AllowedRoles.Contains(role))
         {
@@ -88,7 +92,7 @@ public class AuthService : IAuthService
             );
         }
 
-        // 5. Création du compte
+        // 5. Création du compte utilisateur
         var user = new AppUser
         {
             UserName = email,
@@ -117,7 +121,7 @@ public class AuthService : IAuthService
             );
         }
 
-        // 6. Attribution du rôle demandé
+        // 6. Attribution du rôle
         var roleResult = await _userManager.AddToRoleAsync(
             user,
             role!
@@ -137,7 +141,45 @@ public class AuthService : IAuthService
             );
         }
 
-        // 7. Message adapté au type de compte
+        // 7. Création automatique du profil Patient
+        if (role == "PATIENT")
+        {
+            var patient = new Patient
+            {
+                UserId = user.Id,
+                FirstName = user.FirstName,
+                LastName = user.LastName,
+                Email = user.Email!,
+                PhoneNumber = user.PhoneNumber,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            await using var transaction =
+                await _db.Database.BeginTransactionAsync();
+
+            try
+            {
+                _db.Patients.Add(patient);
+
+                await _db.SaveChangesAsync();
+
+                await transaction.CommitAsync();
+            }
+            catch
+            {
+                await transaction.RollbackAsync();
+
+                await _userManager.DeleteAsync(user);
+
+                return new(
+                    false,
+                    500,
+                    "Impossible de créer le profil patient."
+                );
+            }
+        }
+
+        // 8. Message adapté au type de compte
         var message = role switch
         {
             "PATIENT" =>
@@ -214,8 +256,7 @@ public class AuthService : IAuthService
             roles.Contains("MEDECIN") ||
             roles.Contains("PHARMACIEN");
 
-        // Un professionnel non approuvé ne reçoit pas de JWT.
-        // Il devra attendre la validation administrative.
+        // Vérification de l'approbation professionnelle
         if (isProfessional && !user.IsProfessionalApproved)
         {
             return new(

@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
 
-const API_URL = 'http://localhost:5229/api/auth';
+const API_URL = 'http://localhost:5229/api';
 
 export interface RegisterRequest {
   firstName: string;
@@ -11,6 +11,21 @@ export interface RegisterRequest {
   email: string;
   password: string;
   phoneNumber?: string;
+}
+
+export interface DoctorRegisterRequest extends RegisterRequest {
+  specialty: string;
+  licenseNumber: string;
+  clinicAddress?: string;
+  description?: string;
+  consultationFee: number;
+}
+
+export interface PharmacistRegisterRequest extends RegisterRequest {
+  pharmacyName: string;
+  licenseNumber: string;
+  pharmacyAddress: string;
+  city: string;
 }
 
 export interface LoginRequest {
@@ -44,13 +59,27 @@ export interface UserProfile {
 export class AuthService {
   private readonly http = inject(HttpClient);
 
+  // Inscription patient
   register(data: RegisterRequest): Observable<unknown> {
-    return this.http.post(`${API_URL}/register`, data);
+    return this.http.post(`${API_URL}/auth/register`, data);
   }
 
+  // Inscription médecin
+  registerDoctor(data: DoctorRegisterRequest): Observable<unknown> {
+    return this.http.post(`${API_URL}/doctors/register`, data);
+  }
+
+  // Inscription pharmacien
+  registerPharmacist(
+    data: PharmacistRegisterRequest
+  ): Observable<unknown> {
+    return this.http.post(`${API_URL}/pharmacist/register`, data);
+  }
+
+  // Connexion
   login(data: LoginRequest): Observable<AuthResponse> {
     return this.http.post<AuthResponse>(
-      `${API_URL}/login`,
+      `${API_URL}/auth/login`,
       data
     ).pipe(
       tap(response => {
@@ -70,11 +99,12 @@ export class AuthService {
     );
   }
 
+  // Profil utilisateur connecté
   getCurrentUser(): Observable<UserProfile> {
     const token = localStorage.getItem('auth_token');
 
     return this.http.get<UserProfile>(
-      `${API_URL}/me`,
+      `${API_URL}/auth/me`,
       {
         headers: {
           Authorization: `Bearer ${token ?? ''}`
@@ -83,12 +113,11 @@ export class AuthService {
     );
   }
 
- 
-logout(): void {
-  localStorage.removeItem('auth_token');
-  localStorage.removeItem('auth_user');
-  localStorage.removeItem('role');
-  localStorage.removeItem('email');
-}
-
+  // Déconnexion
+  logout(): void {
+    localStorage.removeItem('auth_token');
+    localStorage.removeItem('auth_user');
+    localStorage.removeItem('role');
+    localStorage.removeItem('email');
+  }
 }

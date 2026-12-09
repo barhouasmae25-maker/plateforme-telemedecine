@@ -11,10 +11,30 @@
     <h2>Créer un compte</h2>
 
     <p class="subtitle">
-      Inscrivez-vous pour accéder à votre espace patient
+      Choisissez votre type de compte pour vous inscrire.
     </p>
 
     <form (ngSubmit)="onSubmit()" #registerForm="ngForm">
+
+      <!-- Type de compte -->
+      <div class="field">
+        <label for="accountType">Type de compte *</label>
+
+        <select
+          id="accountType"
+          name="accountType"
+          [(ngModel)]="accountType"
+          (ngModelChange)="onAccountTypeChange()"
+          required
+        >
+          <option value="PATIENT">Patient</option>
+          <option value="MEDECIN">Médecin</option>
+          <option value="PHARMACIEN">Pharmacien</option>
+        </select>
+      </div>
+
+      <!-- Informations communes -->
+      <h3>Informations personnelles</h3>
 
       <div class="form-row">
         <div class="field">
@@ -70,6 +90,131 @@
         />
       </div>
 
+      <!-- Informations médecin -->
+      <div *ngIf="accountType === 'MEDECIN'" class="professional-section">
+        <h3>Informations professionnelles - Médecin</h3>
+
+        <div class="field">
+          <label for="specialty">Spécialité médicale *</label>
+          <input
+            id="specialty"
+            type="text"
+            name="specialty"
+            [(ngModel)]="specialty"
+            placeholder="Exemple : Cardiologie"
+            [required]="accountType === 'MEDECIN'"
+          />
+        </div>
+
+        <div class="field">
+          <label for="doctorLicenseNumber">Numéro de licence *</label>
+          <input
+            id="doctorLicenseNumber"
+            type="text"
+            name="doctorLicenseNumber"
+            [(ngModel)]="doctorLicenseNumber"
+            placeholder="Votre numéro de licence"
+            [required]="accountType === 'MEDECIN'"
+          />
+        </div>
+
+        <div class="field">
+          <label for="clinicAddress">Adresse du cabinet</label>
+          <input
+            id="clinicAddress"
+            type="text"
+            name="clinicAddress"
+            [(ngModel)]="clinicAddress"
+            placeholder="Adresse du cabinet"
+          />
+        </div>
+
+        <div class="field">
+          <label for="description">Description</label>
+          <textarea
+            id="description"
+            name="description"
+            [(ngModel)]="description"
+            rows="3"
+            placeholder="Présentez votre expérience et vos services"
+          ></textarea>
+        </div>
+
+        <div class="field">
+          <label for="consultationFee">
+            Tarif de consultation (DH) *
+          </label>
+          <input
+            id="consultationFee"
+            type="number"
+            name="consultationFee"
+            [(ngModel)]="consultationFee"
+            min="0"
+            step="0.01"
+            placeholder="Exemple : 250"
+            [required]="accountType === 'MEDECIN'"
+          />
+        </div>
+      </div>
+
+      <!-- Informations pharmacien -->
+      <div *ngIf="accountType === 'PHARMACIEN'" class="professional-section">
+        <h3>Informations professionnelles - Pharmacien</h3>
+
+        <div class="field">
+          <label for="pharmacyName">Nom de la pharmacie *</label>
+          <input
+            id="pharmacyName"
+            type="text"
+            name="pharmacyName"
+            [(ngModel)]="pharmacyName"
+            placeholder="Nom de votre pharmacie"
+            [required]="accountType === 'PHARMACIEN'"
+          />
+        </div>
+
+        <div class="field">
+          <label for="pharmacistLicenseNumber">
+            Numéro de licence *
+          </label>
+          <input
+            id="pharmacistLicenseNumber"
+            type="text"
+            name="pharmacistLicenseNumber"
+            [(ngModel)]="pharmacistLicenseNumber"
+            placeholder="Votre numéro de licence"
+            [required]="accountType === 'PHARMACIEN'"
+          />
+        </div>
+
+        <div class="field">
+          <label for="pharmacyAddress">Adresse de la pharmacie *</label>
+          <input
+            id="pharmacyAddress"
+            type="text"
+            name="pharmacyAddress"
+            [(ngModel)]="pharmacyAddress"
+            placeholder="Adresse de la pharmacie"
+            [required]="accountType === 'PHARMACIEN'"
+          />
+        </div>
+
+        <div class="field">
+          <label for="city">Ville *</label>
+          <input
+            id="city"
+            type="text"
+            name="city"
+            [(ngModel)]="city"
+            placeholder="Exemple : Rabat"
+            [required]="accountType === 'PHARMACIEN'"
+          />
+        </div>
+      </div>
+
+      <!-- Mot de passe -->
+      <h3>Sécurité du compte</h3>
+
       <div class="field">
         <label for="password">Mot de passe *</label>
         <input
@@ -84,8 +229,8 @@
         />
 
         <small class="field-hint">
-          Au moins 8 caractères, une majuscule,
-          un chiffre et un caractère spécial.
+          Au moins 8 caractères, une majuscule, un chiffre
+          et un caractère spécial.
         </small>
       </div>
 
@@ -104,8 +249,7 @@
         />
       </div>
 
-      <!-- Message d'erreur -->
-
+      <!-- Erreurs -->
       <div
         *ngIf="errorMessage || validationErrors.length > 0"
         class="error-box"
@@ -123,8 +267,7 @@
         </ul>
       </div>
 
-      <!-- Message de succès -->
-
+      <!-- Succès -->
       <div
         *ngIf="successMessage"
         class="success-box"
