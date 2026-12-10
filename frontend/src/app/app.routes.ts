@@ -11,18 +11,48 @@ import { Medecin } from './pages/medecin/medecin';
 import { Pharmacien } from './pages/pharmacien/pharmacien';
 import { VerifyPrescriptionComponent } from './pages/verify-prescription';
 
-export const routes: Routes = [
-  { path: '', component: Accueil },
+import { authGuard } from './guards/auth.guard';
+import { roleGuard } from './guards/role.guard';
 
+export const routes: Routes = [
+  // Pages publiques
+  { path: '', component: Accueil },
   { path: 'login', component: Login },
   { path: 'register', component: Register },
-
   { path: 'verify-prescription/:id', component: VerifyPrescriptionComponent },
 
-  { path: 'patient', component: PatientComponent },
-  { path: 'admin', component: AdminComponent },
-  { path: 'medecin', component: Medecin },
-  { path: 'pharmacien', component: Pharmacien },
+  // Espace Patient
+  {
+    path: 'patient',
+    component: PatientComponent,
+    canActivate: [authGuard, roleGuard],
+    data: { roles: ['PATIENT'] }
+  },
 
+  // Espace Admin
+  {
+    path: 'admin',
+    component: AdminComponent,
+    canActivate: [authGuard, roleGuard],
+    data: { roles: ['ADMIN'] }
+  },
+
+  // Espace Médecin
+  {
+    path: 'medecin',
+    component: Medecin,
+    canActivate: [authGuard, roleGuard],
+    data: { roles: ['MEDECIN'] }
+  },
+
+  // Espace Pharmacien
+  {
+    path: 'pharmacien',
+    component: Pharmacien,
+    canActivate: [authGuard, roleGuard],
+    data: { roles: ['PHARMACIEN'] }
+  },
+
+  // Route inconnue
   { path: '**', redirectTo: '' }
 ];

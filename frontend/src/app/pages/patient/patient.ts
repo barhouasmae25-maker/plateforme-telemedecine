@@ -6,6 +6,9 @@ import {
   inject
 } from '@angular/core';
 
+import { Router } from '@angular/router';
+import { AuthService } from '../../services/auth';
+
 import {
   FormBuilder,
   ReactiveFormsModule,
@@ -91,6 +94,20 @@ export class PatientComponent implements OnInit {
   private readonly paymentService = inject(PaymentService);
   private readonly fb = inject(FormBuilder);
   private readonly cdr = inject(ChangeDetectorRef);
+
+  // AUTHENTIFICATION
+  private readonly authService = inject(AuthService);
+  private readonly router = inject(Router);
+
+  // DÉCONNEXION
+  logout(): void {
+    this.authService.logout();
+    this.isSidebarOpen = false;
+
+    this.router.navigate(['/login'], {
+      replaceUrl: true
+    });
+  }
 
   profile: PatientProfile | null = null;
 

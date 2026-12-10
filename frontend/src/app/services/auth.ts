@@ -99,17 +99,34 @@ export class AuthService {
     );
   }
 
+  // Vérifier si l'utilisateur est connecté
+  isAuthenticated(): boolean {
+    return !!localStorage.getItem('auth_token');
+  }
+
+  // Récupérer les rôles de l'utilisateur connecté
+  getRoles(): string[] {
+    const user = localStorage.getItem('auth_user');
+
+    if (!user) {
+      return [];
+    }
+
+    try {
+      const data = JSON.parse(user);
+
+      return (data.roles ?? []).map((role: string) =>
+        role.replace(/^ROLE_/, '').toUpperCase()
+      );
+    } catch {
+      return [];
+    }
+  }
+
   // Profil utilisateur connecté
   getCurrentUser(): Observable<UserProfile> {
-    const token = localStorage.getItem('auth_token');
-
     return this.http.get<UserProfile>(
-      `${API_URL}/auth/me`,
-      {
-        headers: {
-          Authorization: `Bearer ${token ?? ''}`
-        }
-      }
+      `${API_URL}/auth/me`
     );
   }
 
