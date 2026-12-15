@@ -11,5 +11,10 @@ public record DoctorAppointmentResponse(
     DateTime EndAt,
     string? Reason,
     string Status,
-    DateTime CreatedAt
+    string? CancellationReason,
+    DateTime CreatedAt,
+    string? PaymentStatus,
+    decimal? PaymentAmount,
+    string? PaymentCurrency,
+    DateTime? PaidAt
 );

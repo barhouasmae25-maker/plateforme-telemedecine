@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Telemedecine.Api.Models;
+using Telemedecine.Api.Services.Interfaces;
 
 namespace Telemedecine.Api.Controllers;
 
@@ -14,10 +15,14 @@ namespace Telemedecine.Api.Controllers;
 public class AdminController : ControllerBase
 {
     private readonly UserManager<AppUser> _userManager;
+    private readonly IAdminProfessionalService _adminProfessionalService;
 
-    public AdminController(UserManager<AppUser> userManager)
+    public AdminController(
+        UserManager<AppUser> userManager,
+        IAdminProfessionalService adminProfessionalService)
     {
         _userManager = userManager;
+        _adminProfessionalService = adminProfessionalService;
     }
 
     // GET: api/admin/users
@@ -63,9 +68,15 @@ public class AdminController : ControllerBase
         var user = await _userManager.FindByIdAsync(id);
 
         if (user is null)
-            return NotFound(new { message = "Utilisateur introuvable." });
+        {
+            return NotFound(new
+            {
+                message = "Utilisateur introuvable."
+            });
+        }
 
-        var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var currentUserId =
+            User.FindFirstValue(ClaimTypes.NameIdentifier);
 
         if (user.Id == currentUserId && !request.IsActive)
         {
@@ -102,51 +113,23 @@ public class AdminController : ControllerBase
     [HttpPut("users/{id}/approve-professional")]
     public async Task<IActionResult> ApproveProfessional(string id)
     {
-        var user = await _userManager.FindByIdAsync(id);
+        var result =
+            await _adminProfessionalService.ApproveProfessionalAsync(id);
 
-        if (user is null)
-            return NotFound(new { message = "Utilisateur introuvable." });
-
-        var roles = await _userManager.GetRolesAsync(user);
-
-        var isProfessional =
-            roles.Contains("MEDECIN") ||
-            roles.Contains("PHARMACIEN");
-
-        if (!isProfessional)
+        if (!result.Success)
         {
-            return BadRequest(new
+            return StatusCode(result.StatusCode, new
             {
-                message = "Ce compte n'est pas un compte professionnel."
-            });
-        }
-
-        if (!user.IsActive)
-        {
-            return BadRequest(new
-            {
-                message = "Impossible d'approuver un compte désactivé."
-            });
-        }
-
-        user.IsProfessionalApproved = true;
-
-        var result = await _userManager.UpdateAsync(user);
-
-        if (!result.Succeeded)
-        {
-            return BadRequest(new
-            {
-                message = "Impossible d'approuver ce compte.",
-                errors = result.Errors.Select(error => error.Description)
+                message = result.Message,
+                errors = result.Errors
             });
         }
 
         return Ok(new
         {
-            message = "Compte professionnel approuvé avec succès.",
-            id = user.Id,
-            isProfessionalApproved = user.IsProfessionalApproved
+            message = result.Message,
+            id,
+            isProfessionalApproved = true
         });
     }
 }

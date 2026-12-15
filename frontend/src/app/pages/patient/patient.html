@@ -1,3 +1,4 @@
+
 <div class="patient-layout">
 
   <!-- SIDEBAR -->
@@ -94,14 +95,6 @@
         </div>
       </div>
 
-      <!-- MON COMPTE -->
-      <button type="button" class="logout-button"
-        (click)="setActiveSection('profile')">
-        <span>♙</span>
-        Mon compte
-      </button>
-
-      <!-- DÉCONNEXION -->
       <button type="button" class="logout-action-button"
         (click)="logout()">
         <span>⇥</span>
@@ -351,7 +344,7 @@
 
       </section>
 
-      <!-- MÉDECINS -->
+      <!-- DOCTORS -->
       <section *ngIf="activeSection === 'doctors'">
 
         <div class="section-intro">
@@ -404,7 +397,7 @@
 
       </section>
 
-      <!-- RENDEZ-VOUS -->
+      <!-- APPOINTMENTS -->
       <section *ngIf="activeSection === 'appointments'">
 
         <div class="section-intro">
@@ -432,7 +425,8 @@
             {{ appointmentSuccess }}
           </div>
 
-          <form [formGroup]="appointmentForm" (ngSubmit)="bookAppointment()">
+          <form [formGroup]="appointmentForm"
+            (ngSubmit)="bookAppointment()">
 
             <div class="form-grid">
 
@@ -515,7 +509,8 @@
             <p>Vos rendez-vous apparaîtront ici.</p>
           </div>
 
-          <div class="appointment-card" *ngFor="let appointment of appointments">
+          <div class="appointment-card"
+            *ngFor="let appointment of appointments">
 
             <div class="appointment-card-header">
               <div>
@@ -543,9 +538,26 @@
             <div class="consultation-box"
               *ngIf="consultations[appointment.appointmentId] as consultation">
 
-              <h4>Consultation vidéo</h4>
+              <h4>◉ Téléconsultation</h4>
 
-              <a *ngIf="consultation.meetingUrl"
+              <p *ngIf="consultation.status === 'Scheduled'">
+                Consultation programmée.
+              </p>
+
+              <p *ngIf="consultation.status === 'InProgress'">
+                <strong>🟢 Consultation en cours</strong>
+              </p>
+
+              <p *ngIf="consultation.status === 'Completed'">
+                <strong>✓ Consultation terminée</strong>
+              </p>
+
+              <p *ngIf="consultation.status === 'Cancelled'">
+                Consultation annulée.
+              </p>
+
+              <a
+                *ngIf="canJoinConsultation(appointment.appointmentId)"
                 [href]="consultation.meetingUrl"
                 target="_blank"
                 rel="noopener noreferrer"
@@ -568,41 +580,97 @@
                 {{ paymentErrors[appointment.appointmentId] }}
               </div>
 
-              <button type="button" class="secondary-button"
-                *ngIf="appointment.status === 'Confirmed' &&
-                       !payments[appointment.appointmentId]"
+              <!-- Payment exists -->
+              <div *ngIf="payments[appointment.appointmentId] as payment">
+
+                <p>
+                  <strong>Statut du paiement :</strong>
+                  {{ getPaymentStatusLabel(payment.status) }}
+                </p>
+
+                <p>
+                  Montant :
+                  {{ payment.amount | number:'1.2-2' }}
+                  {{ payment.currency }}
+                </p>
+
+                <!-- PAID -->
+                <p *ngIf="payment.status === 1">
+                  <strong>✓ Paiement effectué avec succès.</strong>
+                  <span *ngIf="payment.paidAt">
+                    Le {{ payment.paidAt | date:'dd/MM/yyyy HH:mm' }}
+                  </span>
+                </p>
+
+                <!-- PENDING -->
+                <div class="payment-actions"
+                  *ngIf="payment.status === 0">
+
+                  <button type="button" class="primary-button"
+                    (click)="simulatePayment(
+                      payment.id,
+                      appointment.appointmentId,
+                      true
+                    )"
+                    [disabled]="processingSimulationPaymentId !== null">
+
+                    {{
+                      processingSimulationPaymentId === payment.id
+                        ? 'Traitement...'
+                        : 'Simuler un paiement réussi'
+                    }}
+
+                  </button>
+
+                  <button type="button" class="danger-button"
+                    (click)="simulatePayment(
+                      payment.id,
+                      appointment.appointmentId,
+                      false
+                    )"
+                    [disabled]="processingSimulationPaymentId !== null">
+
+                    Simuler un échec
+
+                  </button>
+
+                </div>
+
+                <!-- FAILED -->
+                <p *ngIf="payment.status === 2">
+                  <strong>Le paiement a échoué. Vous pouvez réessayer.</strong>
+                </p>
+
+                <!-- REFUNDED -->
+                <p *ngIf="payment.status === 3">
+                  <strong>Ce paiement a été remboursé.</strong>
+                </p>
+
+              </div>
+
+              <!-- INITIATE / RETRY PAYMENT -->
+              <button
+                type="button"
+                class="secondary-button"
+                *ngIf="
+                  appointment.status === 'Confirmed' &&
+                  (
+                    !payments[appointment.appointmentId] ||
+                    payments[appointment.appointmentId].status === 2
+                  )
+                "
                 (click)="initiatePayment(appointment.appointmentId)"
                 [disabled]="processingPaymentAppointmentId !== null">
 
                 {{
                   processingPaymentAppointmentId === appointment.appointmentId
                     ? 'Initialisation...'
-                    : 'Initialiser le paiement'
+                    : payments[appointment.appointmentId]?.status === 2
+                      ? 'Réessayer le paiement'
+                      : 'Initialiser le paiement'
                 }}
 
               </button>
-
-              <div *ngIf="payments[appointment.appointmentId] as payment">
-
-                <p>Paiement : {{ payment.status }}</p>
-
-                <div class="payment-actions">
-
-                  <button type="button" class="primary-button"
-                    (click)="simulatePayment(payment.id, appointment.appointmentId, true)"
-                    [disabled]="processingSimulationPaymentId !== null">
-                    Simuler un paiement réussi
-                  </button>
-
-                  <button type="button" class="danger-button"
-                    (click)="simulatePayment(payment.id, appointment.appointmentId, false)"
-                    [disabled]="processingSimulationPaymentId !== null">
-                    Simuler un échec
-                  </button>
-
-                </div>
-
-              </div>
 
             </div>
 
@@ -610,8 +678,13 @@
             <div class="appointment-actions">
 
               <button type="button" class="danger-button"
-                *ngIf="appointment.status === 'Pending' ||
-                       appointment.status === 'Confirmed'"
+                *ngIf="
+                  (
+                    appointment.status === 'Pending' ||
+                    appointment.status === 'Confirmed'
+                  ) &&
+                  !isConsultationCompleted(appointment.appointmentId)
+                "
                 (click)="cancelAppointment(appointment)"
                 [disabled]="cancellingAppointmentId === appointment.appointmentId">
 
@@ -631,7 +704,7 @@
 
       </section>
 
-      <!-- ORDONNANCES -->
+      <!-- PRESCRIPTIONS -->
       <section *ngIf="activeSection === 'prescriptions'">
 
         <div class="section-intro">
@@ -651,7 +724,8 @@
           {{ prescriptionError }}
         </div>
 
-        <div class="notice error-notice" *ngIf="prescriptionDownloadError">
+        <div class="notice error-notice"
+          *ngIf="prescriptionDownloadError">
           {{ prescriptionDownloadError }}
         </div>
 
@@ -666,7 +740,8 @@
           <p>Vos ordonnances seront affichées dans cet espace.</p>
         </div>
 
-        <div class="prescriptions-grid" *ngIf="prescriptions.length > 0">
+        <div class="prescriptions-grid"
+          *ngIf="prescriptions.length > 0">
 
           <article class="prescription-card"
             *ngFor="let prescription of prescriptions">
@@ -782,7 +857,7 @@
 
       </section>
 
-      <!-- PROFIL -->
+      <!-- PROFILE -->
       <section *ngIf="activeSection === 'profile'">
 
         <div class="section-intro">
@@ -853,7 +928,11 @@
 
               <button type="submit" class="primary-button"
                 [disabled]="isSaving">
-                {{ isSaving ? 'Enregistrement...' : 'Enregistrer les modifications' }}
+                {{
+                  isSaving
+                    ? 'Enregistrement...'
+                    : 'Enregistrer les modifications'
+                }}
               </button>
 
               <button type="button" class="secondary-button"
@@ -900,7 +979,7 @@
 
       </section>
 
-      <!-- PARAMÈTRES -->
+      <!-- SETTINGS -->
       <section *ngIf="activeSection === 'settings'">
 
         <div class="section-intro">

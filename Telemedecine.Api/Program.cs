@@ -221,10 +221,14 @@ builder.Services.AddScoped<
     IPharmacyStockService,
     PharmacyStockService>();
 
-// Administration
+
 builder.Services.AddScoped<
-    IAdminDoctorService,
-    AdminDoctorService>();
+    IAdminProfessionalService,
+    AdminProfessionalService>();
+
+// Administration
+// La gestion des utilisateurs et l'approbation
+// des professionnels sont assurées par AdminController.
 
 // Ordonnances
 builder.Services.AddScoped<

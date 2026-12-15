@@ -13,4 +13,9 @@ public interface IPaymentService
         int paymentId,
         string userId,
         bool success);
+
+    Task<PaymentResponse?> GetByAppointmentAsync(
+        int appointmentId,
+        string userId);
 }
+

@@ -52,7 +52,7 @@ public class ConsultationService : IConsultationService
         return MapToResponse(appointment.Consultation);
     }
 
-    // Médecin : démarrer la consultation
+    // Médecin : démarrer la consultation après paiement
     public async Task<ConsultationResponse?> StartConsultationAsync(
         string userId,
         int appointmentId)
@@ -67,12 +67,27 @@ public class ConsultationService : IConsultationService
         if (appointment == null)
             return null;
 
+        // Vérifier que le rendez-vous est confirmé
         if (appointment.Status != AppointmentStatus.Confirmed)
+        {
             throw new InvalidOperationException(
                 "Le rendez-vous doit être confirmé.");
+        }
+
+        // Vérifier que le paiement est effectué
+        var isPaid = await _context.Payments.AnyAsync(p =>
+            p.AppointmentId == appointmentId &&
+            p.Status == PaymentStatus.Paid);
+
+        if (!isPaid)
+        {
+            throw new InvalidOperationException(
+                "Le patient doit effectuer le paiement avant de démarrer la consultation.");
+        }
 
         var consultation = appointment.Consultation;
 
+        // Créer la consultation si elle n'existe pas
         if (consultation == null)
         {
             var room = $"telemedecine-{Guid.NewGuid():N}";
@@ -89,13 +104,18 @@ public class ConsultationService : IConsultationService
         }
 
         if (consultation.Status == ConsultationStatus.Cancelled)
+        {
             throw new InvalidOperationException(
                 "Cette consultation est annulée.");
+        }
 
         if (consultation.Status == ConsultationStatus.Completed)
+        {
             throw new InvalidOperationException(
                 "Cette consultation est déjà terminée.");
+        }
 
+        // Démarrer la consultation
         if (consultation.Status == ConsultationStatus.Scheduled)
         {
             consultation.Status = ConsultationStatus.InProgress;
@@ -123,8 +143,10 @@ public class ConsultationService : IConsultationService
             return null;
 
         if (consultation.Status != ConsultationStatus.InProgress)
+        {
             throw new InvalidOperationException(
                 "La consultation n'est pas en cours.");
+        }
 
         consultation.Status = ConsultationStatus.Completed;
         consultation.EndedAt = DateTime.UtcNow;
@@ -134,6 +156,7 @@ public class ConsultationService : IConsultationService
         return MapToResponse(consultation);
     }
 
+    // Mapper la consultation vers DTO
     private static ConsultationResponse MapToResponse(
         Consultation consultation)
     {

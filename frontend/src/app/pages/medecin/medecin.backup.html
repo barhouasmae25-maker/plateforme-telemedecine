@@ -1,0 +1,973 @@
+﻿
+<div class="doctor-layout">
+
+  <!-- SIDEBAR -->
+  <aside class="doctor-sidebar">
+    <div class="brand">
+      <div class="brand-icon">âœš</div>
+      <div>
+        <strong>MediCare</strong>
+        <span>Espace mÃ©decin</span>
+      </div>
+    </div>
+
+    <div class="sidebar-label">MENU PRINCIPAL</div>
+
+    <nav class="sidebar-nav">
+      <button type="button" class="nav-link"
+        [class.active]="activeSection === 'dashboard'"
+        (click)="setActiveSection('dashboard')">
+        <span class="nav-icon icon-dashboard">â–¦</span>
+        Tableau de bord
+      </button>
+
+      <button type="button" class="nav-link"
+        [class.active]="activeSection === 'appointments'"
+        (click)="setActiveSection('appointments')">
+        <span class="nav-icon icon-appointments">â–£</span>
+        Mes rendez-vous
+        <span class="nav-count" *ngIf="pendingCount > 0">{{ pendingCount }}</span>
+      </button>
+
+      <button type="button" class="nav-link"
+        [class.active]="activeSection === 'patients'"
+        (click)="setActiveSection('patients')">
+        <span class="nav-icon icon-patients">â™™</span>
+        Mes patients
+      </button>
+
+      <button type="button" class="nav-link"
+        [class.active]="activeSection === 'consultations'"
+        (click)="setActiveSection('consultations')">
+        <span class="nav-icon icon-consultations">â—‰</span>
+        TÃ©lÃ©consultations
+      </button>
+
+      <button type="button" class="nav-link"
+        [class.active]="activeSection === 'prescriptions'"
+        (click)="setActiveSection('prescriptions')">
+        <span class="nav-icon icon-prescriptions">â–¤</span>
+        Ordonnances
+      </button>
+
+      <button type="button" class="nav-link"
+        [class.active]="activeSection === 'signatures'"
+        (click)="setActiveSection('signatures')">
+        <span class="nav-icon icon-signatures">âœ“</span>
+        Signatures Ã©lectroniques
+      </button>
+    </nav>
+
+    <div class="sidebar-bottom">
+      <div class="sidebar-help">
+        <div class="help-icon">â™¥</div>
+        <strong>Votre espace mÃ©dical</strong>
+        <p>GÃ©rez vos patients et votre activitÃ© en toute simplicitÃ©.</p>
+      </div>
+
+      <div class="sidebar-footer">
+        <span class="online-dot"></span>
+        Espace professionnel
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="doctor-main">
+
+    <!-- TOPBAR -->
+    <header class="topbar">
+      <div>
+        <span class="eyebrow">ESPACE PROFESSIONNEL</span>
+        <h1>
+          {{
+            activeSection === 'dashboard' ? 'Tableau de bord' :
+            activeSection === 'appointments' ? 'Mes rendez-vous' :
+            activeSection === 'patients' ? 'Mes patients' :
+            activeSection === 'consultations' ? 'TÃ©lÃ©consultations' :
+            activeSection === 'prescriptions' ? 'Mes ordonnances' :
+            'Signatures Ã©lectroniques'
+          }}
+        </h1>
+        <p>Bienvenue dans votre espace de gestion mÃ©dicale.</p>
+      </div>
+
+      <div class="topbar-profile">
+        <div class="profile-avatar">M</div>
+        <div class="profile-info">
+          <strong>Espace MÃ©decin</strong>
+          <span>Professionnel de santÃ©</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- ALERTS -->
+    <div class="alert alert-error" *ngIf="errorMessage">
+      <span>!</span>
+      {{ errorMessage }}
+    </div>
+
+    <div class="alert alert-success" *ngIf="successMessage">
+      <span>âœ“</span>
+      {{ successMessage }}
+    </div>
+
+    <!-- DASHBOARD -->
+    <section *ngIf="activeSection === 'dashboard'" class="dashboard-section">
+
+      <div class="welcome-panel">
+        <div>
+          <span class="welcome-tag">VOTRE ACTIVITÃ‰</span>
+          <h2>GÃ©rez votre activitÃ© mÃ©dicale</h2>
+          <p>
+            Retrouvez vos rendez-vous, vos patients et vos prescriptions
+            depuis un seul espace.
+          </p>
+        </div>
+        <div class="welcome-symbol">âœš</div>
+      </div>
+
+      <div class="stats-grid">
+        <article class="stat-card">
+          <div class="stat-top">
+            <span class="stat-icon icon-green">â–£</span>
+            <span class="stat-caption">ActivitÃ© totale</span>
+          </div>
+          <strong>{{ totalAppointments }}</strong>
+          <span class="stat-label">Rendez-vous</span>
+        </article>
+
+        <article class="stat-card">
+          <div class="stat-top">
+            <span class="stat-icon icon-orange">â—·</span>
+            <span class="stat-caption">Ã€ traiter</span>
+          </div>
+          <strong>{{ pendingCount }}</strong>
+          <span class="stat-label">En attente</span>
+        </article>
+
+        <article class="stat-card">
+          <div class="stat-top">
+            <span class="stat-icon icon-blue">âœ“</span>
+            <span class="stat-caption">ConfirmÃ©s</span>
+          </div>
+          <strong>{{ confirmedCount }}</strong>
+          <span class="stat-label">Rendez-vous confirmÃ©s</span>
+        </article>
+
+        <article class="stat-card">
+          <div class="stat-top">
+            <span class="stat-icon icon-red">Ã—</span>
+            <span class="stat-caption">RefusÃ©s</span>
+          </div>
+          <strong>{{ rejectedCount }}</strong>
+          <span class="stat-label">Rendez-vous refusÃ©s</span>
+        </article>
+
+        <article class="stat-card">
+          <div class="stat-top">
+            <span class="stat-icon icon-red">Ã—</span>
+            <span class="stat-caption">AnnulÃ©s</span>
+          </div>
+          <strong>{{ cancelledCount }}</strong>
+          <span class="stat-label">Rendez-vous annulÃ©s</span>
+        </article>
+      </div>
+
+      <div class="content-card">
+        <div class="section-heading">
+          <div>
+            <span class="section-kicker">ACCÃˆS RAPIDE</span>
+            <h2>Gestion de votre activitÃ©</h2>
+            <p>SÃ©lectionnez une rubrique pour accÃ©der Ã  ses fonctionnalitÃ©s.</p>
+          </div>
+        </div>
+
+        <div class="quick-actions">
+          <button type="button" class="btn btn-outline"
+            (click)="setActiveSection('appointments')">
+            <span class="icon-appointments">â–£</span>
+            Mes rendez-vous
+          </button>
+
+          <button type="button" class="btn btn-outline"
+            (click)="setActiveSection('patients')">
+            <span class="icon-patients">â™™</span>
+            Mes patients
+          </button>
+
+          <button type="button" class="btn btn-outline"
+            (click)="setActiveSection('consultations')">
+            <span class="icon-consultations">â—‰</span>
+            TÃ©lÃ©consultations
+          </button>
+
+          <button type="button" class="btn btn-outline"
+            (click)="setActiveSection('prescriptions')">
+            <span class="icon-prescriptions">â–¤</span>
+            Ordonnances
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- APPOINTMENTS -->
+    <section *ngIf="activeSection === 'appointments'" class="content-card">
+      <div class="section-heading">
+        <div>
+          <span class="section-kicker">ORGANISATION</span>
+          <h2>Mes rendez-vous</h2>
+          <p>Consultez les demandes et gÃ©rez les rendez-vous de vos patients.</p>
+        </div>
+
+        <button type="button" class="btn btn-outline"
+          (click)="loadAppointments()" [disabled]="isLoading">
+          â†» {{ isLoading ? 'Chargement...' : 'Actualiser' }}
+        </button>
+      </div>
+
+      <!-- FILTERS -->
+      <div class="filters">
+        <button type="button"
+          [class.active]="selectedFilter === 'ALL'"
+          (click)="selectedFilter = 'ALL'">
+          Tous <span>{{ totalAppointments }}</span>
+        </button>
+
+        <button type="button"
+          [class.active]="selectedFilter === 'PENDING'"
+          (click)="selectedFilter = 'PENDING'">
+          En attente <span>{{ pendingCount }}</span>
+        </button>
+
+        <button type="button"
+          [class.active]="selectedFilter === 'CONFIRMED'"
+          (click)="selectedFilter = 'CONFIRMED'">
+          ConfirmÃ©s <span>{{ confirmedCount }}</span>
+        </button>
+
+        <button type="button"
+          [class.active]="selectedFilter === 'REJECTED'"
+          (click)="selectedFilter = 'REJECTED'">
+          RefusÃ©s <span>{{ rejectedCount }}</span>
+        </button>
+
+        <button type="button"
+          [class.active]="selectedFilter === 'CANCELLED'"
+          (click)="selectedFilter = 'CANCELLED'">
+          AnnulÃ©s <span>{{ cancelledCount }}</span>
+        </button>
+
+        <button type="button" class="filter-reset"
+          (click)="resetFilters()">
+          RÃ©initialiser
+        </button>
+      </div>
+
+      <div class="loading-state" *ngIf="isLoading">
+        <span class="spinner"></span>
+        Chargement des rendez-vous...
+      </div>
+
+      <div class="empty-state"
+        *ngIf="!isLoading && filteredAppointments.length === 0">
+        <span class="empty-symbol">â–£</span>
+        <strong>Aucun rendez-vous trouvÃ©</strong>
+        <p>Les rendez-vous correspondant Ã  ce filtre apparaÃ®tront ici.</p>
+      </div>
+
+      <div class="appointments-list"
+        *ngIf="!isLoading && filteredAppointments.length > 0">
+
+        <article class="appointment-card"
+          *ngFor="let appointment of filteredAppointments">
+
+          <div class="appointment-top">
+            <div class="patient-avatar">
+              {{ appointment.patientFirstName.charAt(0) || 'P' }}
+            </div>
+
+            <div class="patient-heading">
+              <h3>
+                {{ appointment.patientFirstName }}
+                {{ appointment.patientLastName }}
+              </h3>
+              <span>{{ appointment.patientEmail }}</span>
+            </div>
+
+            <span class="status-badge"
+              [ngClass]="getStatusClass(appointment.status)">
+              {{ getStatusLabel(appointment.status) }}
+            </span>
+          </div>
+
+          <div class="appointment-details">
+            <div class="detail-item">
+              <span class="detail-icon">â–¦</span>
+              <div>
+                <small>Date et heure</small>
+                <strong>
+                  {{ appointment.startAt | date:'dd/MM/yyyy HH:mm' }}
+                </strong>
+              </div>
+            </div>
+
+            <div class="detail-item">
+              <span class="detail-icon">â—·</span>
+              <div>
+                <small>Fin du rendez-vous</small>
+                <strong>{{ appointment.endAt | date:'HH:mm' }}</strong>
+              </div>
+            </div>
+
+            <div class="detail-item"
+              *ngIf="appointment.patientPhoneNumber">
+              <span class="detail-icon">â˜Ž</span>
+              <div>
+                <small>TÃ©lÃ©phone</small>
+                <strong>{{ appointment.patientPhoneNumber }}</strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- MOTIF DE CONSULTATION -->
+          <div class="appointment-reason"
+            *ngIf="appointment.reason">
+            <strong>Motif de consultation :</strong>
+            {{ appointment.reason }}
+          </div>
+
+          <!-- MOTIF D'ANNULATION -->
+          <div class="appointment-reason cancellation-information"
+            *ngIf="appointment.status.toUpperCase() === 'CANCELLED'">
+
+            <strong>Motif d'annulation :</strong>
+
+            <span>
+              {{
+                appointment.cancellationReason?.trim()
+                  || 'Aucun motif renseignÃ©'
+              }}
+            </span>
+          </div>
+
+          <!-- PAYMENT INFORMATION -->
+          <div class="appointment-reason payment-information">
+            <div class="payment-status-line">
+              <strong>Paiement :</strong>
+
+              <span class="status-badge"
+                [ngClass]="getPaymentStatusClass(appointment.paymentStatus)">
+                {{ getPaymentStatusLabel(appointment.paymentStatus) }}
+              </span>
+            </div>
+
+            <div
+              *ngIf="appointment.paymentAmount !== null &&
+                     appointment.paymentAmount !== undefined">
+              <strong>Montant :</strong>
+              {{ appointment.paymentAmount | number:'1.2-2' }}
+              {{ appointment.paymentCurrency || '' }}
+            </div>
+
+            <div
+              *ngIf="appointment.paymentStatus?.toUpperCase() === 'PAID' &&
+                     appointment.paidAt">
+              <strong>Date du paiement :</strong>
+              {{ appointment.paidAt | date:'dd/MM/yyyy HH:mm' }}
+            </div>
+          </div>
+
+          <!-- ACTIONS -->
+          <div class="appointment-actions"
+            *ngIf="isPending(appointment.status)">
+
+            <button type="button" class="btn btn-success"
+              (click)="acceptAppointment(appointment)"
+              [disabled]="processingId !== null">
+              {{
+                processingId === appointment.appointmentId
+                  ? 'Traitement...'
+                  : 'âœ“ Accepter'
+              }}
+            </button>
+
+            <button type="button" class="btn btn-danger"
+              (click)="rejectAppointment(appointment)"
+              [disabled]="processingId !== null">
+              âœ• Refuser
+            </button>
+          </div>
+
+        </article>
+      </div>
+    </section>
+
+    <!-- PATIENTS -->
+    <section *ngIf="activeSection === 'patients'" class="content-card">
+      <div class="section-heading">
+        <div>
+          <span class="section-kicker">SUIVI DES PATIENTS</span>
+          <h2>Mes patients</h2>
+          <p>Retrouvez les patients ayant pris rendez-vous avec vous.</p>
+        </div>
+
+        <button type="button" class="btn btn-outline"
+          (click)="loadAppointments()" [disabled]="isLoading">
+          â†» {{ isLoading ? 'Chargement...' : 'Actualiser' }}
+        </button>
+      </div>
+
+      <div class="loading-state" *ngIf="isLoading">
+        <span class="spinner"></span>
+        Chargement des patients...
+      </div>
+
+      <div class="empty-state"
+        *ngIf="!isLoading && availablePatients.length === 0">
+        <span class="empty-symbol">â™™</span>
+        <strong>Aucun patient disponible</strong>
+        <p>Les patients ayant un rendez-vous apparaÃ®tront dans cette section.</p>
+      </div>
+
+      <div class="appointments-list"
+        *ngIf="!isLoading && availablePatients.length > 0">
+
+        <article class="appointment-card"
+          *ngFor="let patient of availablePatients">
+
+          <div class="appointment-top">
+            <div class="patient-avatar">
+              {{ patient.patientFirstName.charAt(0) || 'P' }}
+            </div>
+
+            <div class="patient-heading">
+              <h3>
+                {{ patient.patientFirstName }}
+                {{ patient.patientLastName }}
+              </h3>
+              <span>{{ patient.patientEmail }}</span>
+            </div>
+          </div>
+
+          <div class="appointment-details">
+            <div class="detail-item">
+              <span class="detail-icon">â–¦</span>
+              <div>
+                <small>Rendez-vous associÃ©</small>
+                <strong>
+                  {{ patient.startAt | date:'dd/MM/yyyy HH:mm' }}
+                </strong>
+              </div>
+            </div>
+
+            <div class="detail-item"
+              *ngIf="patient.patientPhoneNumber">
+              <span class="detail-icon">â˜Ž</span>
+              <div>
+                <small>TÃ©lÃ©phone</small>
+                <strong>{{ patient.patientPhoneNumber }}</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="appointment-reason" *ngIf="patient.reason">
+            <strong>Motif du rendez-vous :</strong>
+            {{ patient.reason }}
+          </div>
+
+          <div>
+            <span class="status-badge"
+              [ngClass]="getStatusClass(patient.status)">
+              {{ getStatusLabel(patient.status) }}
+            </span>
+          </div>
+
+          <div class="appointment-reason cancellation-information"
+            *ngIf="patient.status.toUpperCase() === 'CANCELLED'">
+            <strong>Motif d'annulation :</strong>
+            {{ patient.cancellationReason?.trim() || 'Aucun motif renseignÃ©' }}
+          </div>
+
+        </article>
+      </div>
+    </section>
+
+    <!-- TELECONSULTATIONS -->
+    <section *ngIf="activeSection === 'consultations'" class="content-card">
+      <div class="section-heading">
+        <div>
+          <span class="section-kicker">CONSULTATION Ã€ DISTANCE</span>
+          <h2>TÃ©lÃ©consultations</h2>
+          <p>DÃ©marrez et gÃ©rez les consultations vidÃ©o de vos patients.</p>
+        </div>
+
+        <button type="button" class="btn btn-outline"
+          (click)="loadAppointments()" [disabled]="isLoading">
+          â†» {{ isLoading ? 'Chargement...' : 'Actualiser' }}
+        </button>
+      </div>
+
+      <div class="loading-state" *ngIf="isLoading">
+        <span class="spinner"></span>
+        Chargement des tÃ©lÃ©consultations...
+      </div>
+
+      <div class="empty-state"
+        *ngIf="!isLoading && confirmedAppointments.length === 0">
+        <span class="empty-symbol">â—‰</span>
+        <strong>Aucune tÃ©lÃ©consultation disponible</strong>
+        <p>Les rendez-vous confirmÃ©s apparaÃ®tront ici.</p>
+      </div>
+
+      <div class="appointments-list">
+        <article class="appointment-card"
+          *ngFor="let appointment of confirmedAppointments">
+
+          <div class="appointment-top">
+            <div class="patient-avatar">
+              {{ appointment.patientFirstName.charAt(0) || 'P' }}
+            </div>
+
+            <div class="patient-heading">
+              <h3>
+                {{ appointment.patientFirstName }}
+                {{ appointment.patientLastName }}
+              </h3>
+              <span>{{ appointment.patientEmail }}</span>
+            </div>
+
+            <span class="status-badge status-confirmed">ConfirmÃ©</span>
+          </div>
+
+          <div class="appointment-details">
+            <div class="detail-item">
+              <span class="detail-icon">â–¦</span>
+              <div>
+                <small>Date et heure</small>
+                <strong>
+                  {{ appointment.startAt | date:'dd/MM/yyyy HH:mm' }}
+                </strong>
+              </div>
+            </div>
+
+            <div class="detail-item">
+              <span class="detail-icon">â—·</span>
+              <div>
+                <small>Fin</small>
+                <strong>{{ appointment.endAt | date:'HH:mm' }}</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="consultation-box">
+            <div class="consultation-heading">
+              <span class="consultation-icon">â—‰</span>
+              <div>
+                <strong>TÃ©lÃ©consultation</strong>
+                <small>Consultation vidÃ©o Ã  distance</small>
+              </div>
+            </div>
+
+            <button type="button" class="btn btn-primary"
+              *ngIf="!consultations[appointment.appointmentId]"
+              (click)="startConsultation(appointment.appointmentId)"
+              [disabled]="consultationProcessingId !== null">
+              {{
+                consultationProcessingId === appointment.appointmentId
+                  ? 'DÃ©marrage...'
+                  : 'DÃ©marrer la consultation'
+              }}
+            </button>
+
+            <div
+              *ngIf="consultations[appointment.appointmentId]?.status === 'InProgress'"
+              class="consultation-running">
+
+              <span class="live-dot"></span>
+              <strong>Consultation en cours</strong>
+
+              <a
+                [href]="consultations[appointment.appointmentId]?.meetingUrl"
+                target="_blank"
+                rel="noopener noreferrer">
+                Rejoindre la consultation â†—
+              </a>
+
+              <button type="button" class="btn btn-danger"
+                (click)="endConsultation(appointment.appointmentId)"
+                [disabled]="consultationProcessingId !== null">
+                {{
+                  consultationProcessingId === appointment.appointmentId
+                    ? 'Terminaison...'
+                    : 'Terminer la consultation'
+                }}
+              </button>
+            </div>
+
+            <p class="consultation-completed"
+              *ngIf="consultations[appointment.appointmentId]?.status === 'Completed'">
+              âœ“ Consultation terminÃ©e
+            </p>
+          </div>
+
+        </article>
+      </div>
+    </section>
+
+    <!-- PRESCRIPTIONS -->
+    <section *ngIf="activeSection === 'prescriptions'" class="content-card">
+      <div class="section-heading">
+        <div>
+          <span class="section-kicker">SUIVI MÃ‰DICAL</span>
+          <h2>Mes ordonnances</h2>
+          <p>CrÃ©ez et consultez les prescriptions de vos patients.</p>
+        </div>
+
+        <button type="button" class="btn btn-primary"
+          (click)="openPrescriptionForm()">
+          + Nouvelle ordonnance
+        </button>
+      </div>
+
+      <form *ngIf="showPrescriptionForm"
+        #prescriptionNgForm="ngForm"
+        (ngSubmit)="submitPrescription()"
+        class="prescription-form">
+
+        <div class="form-heading">
+          <div>
+            <span class="section-kicker">NOUVELLE PRESCRIPTION</span>
+            <h3>CrÃ©er une ordonnance mÃ©dicale</h3>
+          </div>
+
+          <button type="button" class="close-form"
+            (click)="closePrescriptionForm()"
+            [disabled]="isSavingPrescription">
+            Ã—
+          </button>
+        </div>
+
+        <div class="form-group">
+          <label for="patient">Patient *</label>
+          <select id="patient" name="patient"
+            [(ngModel)]="selectedPatientId" required>
+            <option [ngValue]="null" disabled>Choisir un patient</option>
+            <option *ngFor="let patient of availablePatients"
+              [ngValue]="patient.patientId">
+              {{ patient.patientFirstName }} {{ patient.patientLastName }}
+              â€” {{ patient.patientEmail }}
+            </option>
+          </select>
+
+          <small *ngIf="availablePatients.length === 0">
+            Aucun patient disponible. Les patients ayant un rendez-vous apparaÃ®tront ici.
+          </small>
+        </div>
+
+        <div class="form-divider"></div>
+        <h4 class="form-subtitle">MÃ©dicaments prescrits</h4>
+
+        <div class="prescription-item"
+          *ngFor="let item of prescriptionItems; let i = index">
+
+          <div class="item-heading">
+            <strong>MÃ©dicament {{ i + 1 }}</strong>
+            <button type="button" class="remove-item"
+              *ngIf="prescriptionItems.length > 1"
+              (click)="removePrescriptionItem(i)">
+              Supprimer
+            </button>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-group full-width">
+              <label [for]="'medicineId' + i">MÃ©dicament *</label>
+              <select [id]="'medicineId' + i"
+                [name]="'medicineId' + i"
+                [(ngModel)]="item.medicineId" required>
+                <option [ngValue]="null" disabled>Choisir un mÃ©dicament</option>
+                <option *ngFor="let medicine of medicines"
+                  [ngValue]="medicine.id">
+                  {{ medicine.name }} â€” {{ medicine.dosage }} â€” {{ medicine.form }}
+                </option>
+              </select>
+
+              <small *ngIf="isMedicineLoading">Chargement des mÃ©dicaments...</small>
+              <small *ngIf="!isMedicineLoading && medicines.length === 0">
+                Aucun mÃ©dicament disponible.
+              </small>
+            </div>
+
+            <div class="form-group">
+              <label [for]="'dosage' + i">Posologie *</label>
+              <input type="text" [id]="'dosage' + i"
+                [name]="'dosage' + i" [(ngModel)]="item.dosage"
+                placeholder="Ex : 1 comprimÃ©" required>
+            </div>
+
+            <div class="form-group">
+              <label [for]="'frequency' + i">FrÃ©quence *</label>
+              <input type="text" [id]="'frequency' + i"
+                [name]="'frequency' + i" [(ngModel)]="item.frequency"
+                placeholder="Ex : 2 fois par jour" required>
+            </div>
+
+            <div class="form-group">
+              <label [for]="'duration' + i">DurÃ©e *</label>
+              <input type="text" [id]="'duration' + i"
+                [name]="'duration' + i" [(ngModel)]="item.duration"
+                placeholder="Ex : 7 jours" required>
+            </div>
+
+            <div class="form-group">
+              <label [for]="'quantity' + i">QuantitÃ© *</label>
+              <input type="number" [id]="'quantity' + i"
+                [name]="'quantity' + i" [(ngModel)]="item.quantity"
+                min="1" step="1" required>
+            </div>
+
+            <div class="form-group full-width">
+              <label [for]="'instructions' + i">Instructions complÃ©mentaires</label>
+              <textarea [id]="'instructions' + i"
+                [name]="'instructions' + i"
+                [(ngModel)]="item.instructions"
+                rows="2" placeholder="Ex : AprÃ¨s repas"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <button type="button" class="btn btn-add"
+          (click)="addPrescriptionItem()">
+          + Ajouter un mÃ©dicament
+        </button>
+
+        <div class="form-divider"></div>
+
+        <div class="form-grid">
+          <div class="form-group full-width">
+            <label for="notes">Notes mÃ©dicales</label>
+            <textarea id="notes" name="notes"
+              [(ngModel)]="prescriptionForm.notes"
+              rows="3" placeholder="Notes complÃ©mentaires..."></textarea>
+          </div>
+
+          <div class="form-group">
+            <label for="validUntil">Valide jusqu'au</label>
+            <input type="date" id="validUntil" name="validUntil"
+              [(ngModel)]="prescriptionForm.validUntil"
+              [min]="minimumValidDate">
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" class="btn btn-outline"
+            (click)="closePrescriptionForm()"
+            [disabled]="isSavingPrescription">
+            Annuler
+          </button>
+
+          <button type="submit" class="btn btn-primary"
+            [disabled]="isSavingPrescription ||
+              prescriptionNgForm.invalid ||
+              medicines.length === 0 ||
+              availablePatients.length === 0">
+            {{
+              isSavingPrescription
+                ? 'Enregistrement...'
+                : 'CrÃ©er la prescription'
+            }}
+          </button>
+        </div>
+      </form>
+
+      <div class="loading-state" *ngIf="isPrescriptionLoading">
+        <span class="spinner"></span>
+        Chargement des ordonnances...
+      </div>
+
+      <div class="empty-state"
+        *ngIf="!isPrescriptionLoading && prescriptions.length === 0">
+        <span class="empty-symbol">â–¤</span>
+        <strong>Aucune ordonnance enregistrÃ©e</strong>
+        <p>Les prescriptions crÃ©Ã©es apparaÃ®tront dans cette section.</p>
+      </div>
+
+      <div class="prescriptions-list">
+        <article class="prescription-card"
+          *ngFor="let prescription of prescriptions">
+
+          <div class="prescription-top">
+            <div>
+              <span class="prescription-reference">
+                ORDONNANCE NÂ° {{ prescription.id }}
+              </span>
+              <h3>{{ prescription.patientName }}</h3>
+              <span class="prescription-date">
+                CrÃ©Ã©e le {{ prescription.createdAt | date:'dd/MM/yyyy' }}
+              </span>
+            </div>
+            <span class="prescription-status">{{ prescription.status }}</span>
+          </div>
+
+          <div class="prescription-meta">
+            <p *ngIf="prescription.validUntil">
+              <strong>Valide jusqu'au :</strong>
+              {{ prescription.validUntil | date:'dd/MM/yyyy' }}
+            </p>
+            <p *ngIf="prescription.notes">
+              <strong>Notes :</strong>
+              {{ prescription.notes }}
+            </p>
+          </div>
+
+          <div class="prescription-medicines">
+            <h4>MÃ©dicaments prescrits</h4>
+
+            <div class="medicine-line"
+              *ngFor="let item of prescription.items">
+              <div class="medicine-line-heading">
+                <strong>{{ item.medicineName }}</strong>
+                <span>QuantitÃ© : {{ item.quantity }}</span>
+              </div>
+
+              <div class="medicine-line-details">
+                <span><b>Dosage :</b> {{ item.dosage }}</span>
+                <span><b>FrÃ©quence :</b> {{ item.frequency }}</span>
+                <span><b>DurÃ©e :</b> {{ item.duration }}</span>
+              </div>
+
+              <p *ngIf="item.instructions">
+                <b>Instructions :</b> {{ item.instructions }}
+              </p>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- DIGITAL SIGNATURES -->
+    <section *ngIf="activeSection === 'signatures'" class="content-card">
+      <div class="section-heading">
+        <div>
+          <span class="section-kicker">SÃ‰CURITÃ‰ ET AUTHENTICITÃ‰</span>
+          <h2>Signatures Ã©lectroniques</h2>
+          <p>Signez vos ordonnances et vÃ©rifiez l'intÃ©gritÃ© des signatures.</p>
+        </div>
+
+        <button type="button" class="btn btn-outline"
+          (click)="loadDoctorPrescriptions()"
+          [disabled]="isPrescriptionLoading">
+          â†» {{ isPrescriptionLoading ? 'Chargement...' : 'Actualiser' }}
+        </button>
+      </div>
+
+      <div class="loading-state" *ngIf="isPrescriptionLoading">
+        <span class="spinner"></span>
+        Chargement des ordonnances...
+      </div>
+
+      <div class="empty-state"
+        *ngIf="!isPrescriptionLoading && prescriptions.length === 0">
+        <span class="empty-symbol">âœ“</span>
+        <strong>Aucune ordonnance disponible</strong>
+        <p>Les ordonnances nÃ©cessitant une signature apparaÃ®tront ici.</p>
+      </div>
+
+      <div class="prescriptions-list">
+        <article class="prescription-card"
+          *ngFor="let prescription of prescriptions">
+
+          <div class="prescription-top">
+            <div>
+              <span class="prescription-reference">
+                ORDONNANCE NÂ° {{ prescription.id }}
+              </span>
+              <h3>{{ prescription.patientName }}</h3>
+              <span class="prescription-date">
+                CrÃ©Ã©e le {{ prescription.createdAt | date:'dd/MM/yyyy' }}
+              </span>
+            </div>
+            <span class="prescription-status">{{ prescription.status }}</span>
+          </div>
+
+          <div class="signature-panel">
+            <div class="signature-heading">
+              <span class="signature-icon">âœ“</span>
+              <div>
+                <h4>Signature Ã©lectronique</h4>
+                <p>AuthenticitÃ© et intÃ©gritÃ© de l'ordonnance</p>
+              </div>
+            </div>
+
+            <div *ngIf="!prescription.isSigned" class="signature-not-signed">
+              <span class="signature-state pending-state">Non signÃ©e</span>
+
+              <button type="button" class="btn btn-primary"
+                (click)="signPrescription(prescription)"
+                [disabled]="signingPrescriptionId !== null">
+                {{
+                  signingPrescriptionId === prescription.id
+                    ? 'Signature en cours...'
+                    : 'Signer lâ€™ordonnance'
+                }}
+              </button>
+            </div>
+
+            <div *ngIf="prescription.isSigned" class="signature-signed">
+              <span class="signature-state signed-state">âœ“ SignÃ©e</span>
+
+              <p *ngIf="prescription.signedAt">
+                <strong>Date de signature :</strong>
+                {{ prescription.signedAt | date:'dd/MM/yyyy HH:mm' }}
+              </p>
+
+              <p *ngIf="prescription.signatureAlgorithm">
+                <strong>Algorithme :</strong>
+                {{ prescription.signatureAlgorithm }}
+              </p>
+
+              <p *ngIf="prescription.signatureHash">
+                <strong>Empreinte SHA-256</strong>
+              </p>
+
+              <code class="signature-hash"
+                *ngIf="prescription.signatureHash">
+                {{ prescription.signatureHash }}
+              </code>
+
+              <button type="button" class="btn btn-outline verify-button"
+                (click)="verifyPrescriptionSignature(prescription.id)"
+                [disabled]="verifyingPrescriptionId !== null">
+                {{
+                  verifyingPrescriptionId === prescription.id
+                    ? 'VÃ©rification en cours...'
+                    : 'VÃ©rifier la signature'
+                }}
+              </button>
+
+              <div class="signature-result"
+                *ngIf="signatureVerification[prescription.id] as verification">
+                <strong *ngIf="verification.isValid" class="signature-valid">
+                  âœ“ Signature valide
+                </strong>
+                <strong *ngIf="!verification.isValid" class="signature-invalid">
+                  âœ• Signature invalide
+                </strong>
+                <p>{{ verification.message }}</p>
+              </div>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="doctor-footer">
+      <span>âœš MediCare</span>
+      <span>Espace professionnel de santÃ©</span>
+    </footer>
+
+  </main>
+</div>
+

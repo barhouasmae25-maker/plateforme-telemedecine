@@ -81,7 +81,6 @@ public class PaymentsController : ControllerBase
                 message = request.Success
                     ? "Simulated payment successful."
                     : "Simulated payment failed.",
-
                 payment = result
             });
         }
@@ -92,6 +91,42 @@ public class PaymentsController : ControllerBase
         catch (InvalidOperationException ex)
         {
             return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    // ==========================================
+    // 3. GET PAYMENT BY APPOINTMENT
+    // GET: api/payments/appointments/{appointmentId}
+    // ==========================================
+
+    [HttpGet("appointments/{appointmentId:int}")]
+    public async Task<IActionResult> GetByAppointment(
+        int appointmentId)
+    {
+        var userId = GetUserId();
+
+        if (userId == null)
+            return Unauthorized();
+
+        try
+        {
+            var payment = await _paymentService.GetByAppointmentAsync(
+                appointmentId,
+                userId);
+
+            if (payment == null)
+            {
+                return NotFound(new
+                {
+                    message = "No payment found for this appointment."
+                });
+            }
+
+            return Ok(new { payment });
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
         }
     }
 

@@ -1,3 +1,4 @@
+
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable } from 'rxjs';
@@ -35,7 +36,10 @@ export class PaymentService {
     });
   }
 
-  initiatePayment(appointmentId: number): Observable<PaymentApiResponse> {
+  // Initialiser un paiement
+  initiatePayment(
+    appointmentId: number
+  ): Observable<PaymentApiResponse> {
     return this.http.post<PaymentApiResponse>(
       `${API_URL}/payments/appointments/${appointmentId}/initiate`,
       {},
@@ -43,6 +47,7 @@ export class PaymentService {
     );
   }
 
+  // Simuler un paiement
   simulatePayment(
     paymentId: number,
     success: boolean
@@ -50,6 +55,16 @@ export class PaymentService {
     return this.http.post<PaymentApiResponse>(
       `${API_URL}/payments/${paymentId}/simulate`,
       { success },
+      { headers: this.getHeaders() }
+    );
+  }
+
+  // Récupérer le paiement d'un rendez-vous
+  getPaymentByAppointment(
+    appointmentId: number
+  ): Observable<PaymentApiResponse> {
+    return this.http.get<PaymentApiResponse>(
+      `${API_URL}/payments/appointments/${appointmentId}`,
       { headers: this.getHeaders() }
     );
   }

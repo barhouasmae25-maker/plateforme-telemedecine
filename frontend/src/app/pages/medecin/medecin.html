@@ -163,6 +163,15 @@
           <strong>{{ rejectedCount }}</strong>
           <span class="stat-label">Rendez-vous refusés</span>
         </article>
+
+        <article class="stat-card">
+          <div class="stat-top">
+            <span class="stat-icon icon-red">×</span>
+            <span class="stat-caption">Annulés</span>
+          </div>
+          <strong>{{ cancelledCount }}</strong>
+          <span class="stat-label">Rendez-vous annulés</span>
+        </article>
       </div>
 
       <div class="content-card">
@@ -217,6 +226,7 @@
         </button>
       </div>
 
+      <!-- FILTERS -->
       <div class="filters">
         <button type="button"
           [class.active]="selectedFilter === 'ALL'"
@@ -242,7 +252,14 @@
           Refusés <span>{{ rejectedCount }}</span>
         </button>
 
-        <button type="button" class="filter-reset" (click)="resetFilters()">
+        <button type="button"
+          [class.active]="selectedFilter === 'CANCELLED'"
+          (click)="selectedFilter = 'CANCELLED'">
+          Annulés <span>{{ cancelledCount }}</span>
+        </button>
+
+        <button type="button" class="filter-reset"
+          (click)="resetFilters()">
           Réinitialiser
         </button>
       </div>
@@ -261,6 +278,7 @@
 
       <div class="appointments-list"
         *ngIf="!isLoading && filteredAppointments.length > 0">
+
         <article class="appointment-card"
           *ngFor="let appointment of filteredAppointments">
 
@@ -270,7 +288,10 @@
             </div>
 
             <div class="patient-heading">
-              <h3>{{ appointment.patientFirstName }} {{ appointment.patientLastName }}</h3>
+              <h3>
+                {{ appointment.patientFirstName }}
+                {{ appointment.patientLastName }}
+              </h3>
               <span>{{ appointment.patientEmail }}</span>
             </div>
 
@@ -285,7 +306,9 @@
               <span class="detail-icon">▦</span>
               <div>
                 <small>Date et heure</small>
-                <strong>{{ appointment.startAt | date:'dd/MM/yyyy HH:mm' }}</strong>
+                <strong>
+                  {{ appointment.startAt | date:'dd/MM/yyyy HH:mm' }}
+                </strong>
               </div>
             </div>
 
@@ -297,7 +320,8 @@
               </div>
             </div>
 
-            <div class="detail-item" *ngIf="appointment.patientPhoneNumber">
+            <div class="detail-item"
+              *ngIf="appointment.patientPhoneNumber">
               <span class="detail-icon">☎</span>
               <div>
                 <small>Téléphone</small>
@@ -306,12 +330,58 @@
             </div>
           </div>
 
-          <div class="appointment-reason" *ngIf="appointment.reason">
-            <strong>Motif :</strong>
+          <!-- MOTIF DE CONSULTATION -->
+          <div class="appointment-reason"
+            *ngIf="appointment.reason">
+            <strong>Motif de consultation :</strong>
             {{ appointment.reason }}
           </div>
 
-          <div class="appointment-actions" *ngIf="isPending(appointment.status)">
+          <!-- MOTIF D'ANNULATION -->
+          <div class="appointment-reason cancellation-information"
+            *ngIf="appointment.status.toUpperCase() === 'CANCELLED'">
+
+            <strong>Motif d'annulation :</strong>
+
+            <span>
+              {{
+                appointment.cancellationReason?.trim()
+                  || 'Aucun motif renseigné'
+              }}
+            </span>
+          </div>
+
+          <!-- PAYMENT INFORMATION -->
+          <div class="appointment-reason payment-information">
+            <div class="payment-status-line">
+              <strong>Paiement :</strong>
+
+              <span class="status-badge"
+                [ngClass]="getPaymentStatusClass(appointment.paymentStatus)">
+                {{ getPaymentStatusLabel(appointment.paymentStatus) }}
+              </span>
+            </div>
+
+            <div
+              *ngIf="appointment.paymentAmount !== null &&
+                     appointment.paymentAmount !== undefined">
+              <strong>Montant :</strong>
+              {{ appointment.paymentAmount | number:'1.2-2' }}
+              {{ appointment.paymentCurrency || '' }}
+            </div>
+
+            <div
+              *ngIf="appointment.paymentStatus?.toUpperCase() === 'PAID' &&
+                     appointment.paidAt">
+              <strong>Date du paiement :</strong>
+              {{ appointment.paidAt | date:'dd/MM/yyyy HH:mm' }}
+            </div>
+          </div>
+
+          <!-- ACTIONS -->
+          <div class="appointment-actions"
+            *ngIf="isPending(appointment.status)">
+
             <button type="button" class="btn btn-success"
               (click)="acceptAppointment(appointment)"
               [disabled]="processingId !== null">
@@ -328,6 +398,7 @@
               ✕ Refuser
             </button>
           </div>
+
         </article>
       </div>
     </section>
@@ -361,6 +432,7 @@
 
       <div class="appointments-list"
         *ngIf="!isLoading && availablePatients.length > 0">
+
         <article class="appointment-card"
           *ngFor="let patient of availablePatients">
 
@@ -370,7 +442,10 @@
             </div>
 
             <div class="patient-heading">
-              <h3>{{ patient.patientFirstName }} {{ patient.patientLastName }}</h3>
+              <h3>
+                {{ patient.patientFirstName }}
+                {{ patient.patientLastName }}
+              </h3>
               <span>{{ patient.patientEmail }}</span>
             </div>
           </div>
@@ -379,12 +454,15 @@
             <div class="detail-item">
               <span class="detail-icon">▦</span>
               <div>
-                <small>Prochain rendez-vous / Rendez-vous associé</small>
-                <strong>{{ patient.startAt | date:'dd/MM/yyyy HH:mm' }}</strong>
+                <small>Rendez-vous associé</small>
+                <strong>
+                  {{ patient.startAt | date:'dd/MM/yyyy HH:mm' }}
+                </strong>
               </div>
             </div>
 
-            <div class="detail-item" *ngIf="patient.patientPhoneNumber">
+            <div class="detail-item"
+              *ngIf="patient.patientPhoneNumber">
               <span class="detail-icon">☎</span>
               <div>
                 <small>Téléphone</small>
@@ -404,6 +482,13 @@
               {{ getStatusLabel(patient.status) }}
             </span>
           </div>
+
+          <div class="appointment-reason cancellation-information"
+            *ngIf="patient.status.toUpperCase() === 'CANCELLED'">
+            <strong>Motif d'annulation :</strong>
+            {{ patient.cancellationReason?.trim() || 'Aucun motif renseigné' }}
+          </div>
+
         </article>
       </div>
     </section>
@@ -445,7 +530,10 @@
             </div>
 
             <div class="patient-heading">
-              <h3>{{ appointment.patientFirstName }} {{ appointment.patientLastName }}</h3>
+              <h3>
+                {{ appointment.patientFirstName }}
+                {{ appointment.patientLastName }}
+              </h3>
               <span>{{ appointment.patientEmail }}</span>
             </div>
 
@@ -457,7 +545,9 @@
               <span class="detail-icon">▦</span>
               <div>
                 <small>Date et heure</small>
-                <strong>{{ appointment.startAt | date:'dd/MM/yyyy HH:mm' }}</strong>
+                <strong>
+                  {{ appointment.startAt | date:'dd/MM/yyyy HH:mm' }}
+                </strong>
               </div>
             </div>
 
@@ -493,6 +583,7 @@
             <div
               *ngIf="consultations[appointment.appointmentId]?.status === 'InProgress'"
               class="consultation-running">
+
               <span class="live-dot"></span>
               <strong>Consultation en cours</strong>
 
@@ -519,6 +610,7 @@
               ✓ Consultation terminée
             </p>
           </div>
+
         </article>
       </div>
     </section>
@@ -878,3 +970,4 @@
 
   </main>
 </div>
+

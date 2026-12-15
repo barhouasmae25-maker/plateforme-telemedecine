@@ -70,7 +70,10 @@ export type PatientSection =
 })
 export class PatientComponent implements OnInit {
 
+  // ===============================
   // NAVIGATION
+  // ===============================
+
   activeSection: PatientSection = 'dashboard';
   isSidebarOpen = false;
 
@@ -85,21 +88,27 @@ export class PatientComponent implements OnInit {
     this.isSidebarOpen = !this.isSidebarOpen;
   }
 
+  // ===============================
   // SERVICES
+  // ===============================
+
   private readonly patientService = inject(PatientService);
   private readonly appointmentService = inject(AppointmentService);
   private readonly prescriptionService = inject(PrescriptionService);
   private readonly notificationService = inject(NotificationService);
   private readonly consultationService = inject(ConsultationService);
   private readonly paymentService = inject(PaymentService);
+
   private readonly fb = inject(FormBuilder);
   private readonly cdr = inject(ChangeDetectorRef);
 
-  // AUTHENTIFICATION
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
 
-  // DÉCONNEXION
+  // ===============================
+  // LOGOUT
+  // ===============================
+
   logout(): void {
     this.authService.logout();
     this.isSidebarOpen = false;
@@ -109,9 +118,12 @@ export class PatientComponent implements OnInit {
     });
   }
 
+  // ===============================
+  // PROFILE
+  // ===============================
+
   profile: PatientProfile | null = null;
 
-  // PROFIL
   isLoading = false;
   isEditing = false;
   isSaving = false;
@@ -125,64 +137,6 @@ export class PatientComponent implements OnInit {
     phoneNumber: [''],
     dateOfBirth: ['']
   });
-
-  // RENDEZ-VOUS
-  doctors: AvailableDoctor[] = [];
-  appointments: PatientAppointment[] = [];
-  consultations: Record<number, Consultation> = {};
-
-  isLoadingDoctors = false;
-  isLoadingAppointments = false;
-  isBooking = false;
-  cancellingAppointmentId: number | null = null;
-
-  appointmentError = '';
-  appointmentSuccess = '';
-
-  // PAIEMENT - SIMULATION
-  payments: Record<number, PaymentResponse> = {};
-  processingPaymentAppointmentId: number | null = null;
-  processingSimulationPaymentId: number | null = null;
-  paymentMessages: Record<number, string> = {};
-  paymentErrors: Record<number, string> = {};
-
-  appointmentForm = this.fb.group({
-    doctorId: [null as number | null, Validators.required],
-    appointmentDate: ['', Validators.required],
-    appointmentTime: ['', Validators.required],
-    reason: ['', Validators.maxLength(1000)]
-  });
-
-  // ORDONNANCES
-  prescriptions: Prescription[] = [];
-  isLoadingPrescriptions = false;
-  prescriptionError = '';
-
-  // TÉLÉCHARGEMENT PDF
-  downloadingPrescriptionId: number | null = null;
-  prescriptionDownloadError = '';
-
-  // NOTIFICATIONS
-  notifications: AppNotification[] = [];
-  unreadCount = 0;
-  isLoadingNotifications = false;
-  isNotificationPanelOpen = false;
-  notificationError = '';
-  isMarkingAllRead = false;
-  markingNotificationId: number | null = null;
-
-  ngOnInit(): void {
-    this.loadProfile();
-    this.loadAvailableDoctors();
-    this.loadAppointments();
-    this.loadPrescriptions();
-    this.loadNotifications();
-    this.loadUnreadCount();
-  }
-
-  // ===============================
-  // PROFIL PATIENT
-  // ===============================
 
   loadProfile(): void {
     this.isLoading = true;
@@ -198,22 +152,16 @@ export class PatientComponent implements OnInit {
       )
       .subscribe({
         next: (profile: PatientProfile) => {
-          console.log('Profil reçu depuis API :', profile);
-
           this.profile = profile;
           this.fillForm(profile);
           this.isEditing = false;
-
           this.cdr.detectChanges();
         },
         error: (error: unknown) => {
-          console.error('Erreur chargement profil :', error);
-
           this.errorMessage = this.getErrorMessage(
             error,
             'Impossible de charger votre profil.'
           );
-
           this.isEditing = false;
           this.cdr.detectChanges();
         }
@@ -232,16 +180,13 @@ export class PatientComponent implements OnInit {
   }
 
   startEditing(): void {
-    if (!this.profile) {
-      return;
-    }
+    if (!this.profile) return;
 
     this.successMessage = '';
     this.errorMessage = '';
 
     this.fillForm(this.profile);
     this.isEditing = true;
-
     this.cdr.detectChanges();
   }
 
@@ -253,7 +198,6 @@ export class PatientComponent implements OnInit {
     this.isEditing = false;
     this.errorMessage = '';
     this.successMessage = '';
-
     this.cdr.detectChanges();
   }
 
@@ -292,7 +236,6 @@ export class PatientComponent implements OnInit {
             this.profile = updatedProfile;
             this.fillForm(updatedProfile);
             this.isEditing = false;
-
             this.successMessage =
               'Votre profil a été mis à jour avec succès.';
           } else {
@@ -308,7 +251,6 @@ export class PatientComponent implements OnInit {
             error,
             'Impossible de modifier votre profil.'
           );
-
           this.cdr.detectChanges();
         }
       });
@@ -329,8 +271,11 @@ export class PatientComponent implements OnInit {
   }
 
   // ===============================
-  // MÉDECINS DISPONIBLES
+  // DOCTORS
   // ===============================
+
+  doctors: AvailableDoctor[] = [];
+  isLoadingDoctors = false;
 
   loadAvailableDoctors(): void {
     this.isLoadingDoctors = true;
@@ -360,11 +305,29 @@ export class PatientComponent implements OnInit {
   }
 
   // ===============================
-  // CRÉATION RENDEZ-VOUS
+  // APPOINTMENTS
   // ===============================
+
+  appointments: PatientAppointment[] = [];
+  consultations: Record<number, Consultation> = {};
+
+  isLoadingAppointments = false;
+  isBooking = false;
+  cancellingAppointmentId: number | null = null;
+
+  appointmentError = '';
+  appointmentSuccess = '';
+
+  appointmentForm = this.fb.group({
+    doctorId: [null as number | null, Validators.required],
+    appointmentDate: ['', Validators.required],
+    appointmentTime: ['', Validators.required],
+    reason: ['', Validators.maxLength(1000)]
+  });
 
   get minimumDate(): string {
     const now = new Date();
+
     const year = now.getFullYear();
     const month = String(now.getMonth() + 1).padStart(2, '0');
     const day = String(now.getDate()).padStart(2, '0');
@@ -424,7 +387,8 @@ export class PatientComponent implements OnInit {
       .subscribe({
         next: (response: CreateAppointmentResponse) => {
           this.appointmentSuccess =
-            response.message || 'Votre demande de rendez-vous a été envoyée.';
+            response.message ||
+            'Votre demande de rendez-vous a été envoyée.';
 
           this.appointmentForm.reset({
             doctorId: null,
@@ -446,12 +410,9 @@ export class PatientComponent implements OnInit {
       });
   }
 
-  // ===============================
-  // LISTE DES RENDEZ-VOUS
-  // ===============================
-
   loadAppointments(): void {
     this.isLoadingAppointments = true;
+    this.appointmentError = '';
 
     this.appointmentService.getMyAppointments()
       .pipe(
@@ -465,11 +426,23 @@ export class PatientComponent implements OnInit {
         next: (appointments: PatientAppointment[]) => {
           this.appointments = appointments;
 
-          appointments
-            .filter(appointment => appointment.status === 'Confirmed')
-            .forEach(appointment => {
-              this.loadPatientConsultation(appointment.appointmentId);
-            });
+          this.consultations = {};
+          this.payments = {};
+
+          appointments.forEach(appointment => {
+            if (
+              appointment.status === 'Confirmed' ||
+              appointment.status === 'Completed'
+            ) {
+              this.loadPaymentByAppointment(
+                appointment.appointmentId
+              );
+
+              this.loadPatientConsultation(
+                appointment.appointmentId
+              );
+            }
+          });
 
           this.cdr.detectChanges();
         },
@@ -484,8 +457,49 @@ export class PatientComponent implements OnInit {
   }
 
   // ===============================
-  // PAIEMENT - SIMULATION
+  // PAYMENT
   // ===============================
+
+  payments: Record<number, PaymentResponse> = {};
+
+  processingPaymentAppointmentId: number | null = null;
+  processingSimulationPaymentId: number | null = null;
+
+  paymentMessages: Record<number, string> = {};
+  paymentErrors: Record<number, string> = {};
+
+  loadPaymentByAppointment(appointmentId: number): void {
+    this.paymentService.getPaymentByAppointment(appointmentId)
+      .pipe(timeout({ first: 15000 }))
+      .subscribe({
+        next: (response) => {
+          this.payments[appointmentId] = response.payment;
+          this.cdr.detectChanges();
+        },
+        error: (error: unknown) => {
+          const status = this.getHttpStatus(error);
+
+          if (status === 404) {
+            delete this.payments[appointmentId];
+            this.cdr.detectChanges();
+            return;
+          }
+
+          console.error(
+            `Erreur chargement paiement du rendez-vous ${appointmentId}:`,
+            error
+          );
+
+          this.paymentErrors[appointmentId] =
+            this.getErrorMessage(
+              error,
+              'Impossible de récupérer le statut du paiement.'
+            );
+
+          this.cdr.detectChanges();
+        }
+      });
+  }
 
   initiatePayment(appointmentId: number): void {
     if (this.processingPaymentAppointmentId !== null) {
@@ -507,8 +521,10 @@ export class PatientComponent implements OnInit {
       .subscribe({
         next: (response) => {
           this.payments[appointmentId] = response.payment;
+
           this.paymentMessages[appointmentId] =
             response.message || 'Paiement initialisé.';
+
           this.cdr.detectChanges();
         },
         error: (error: unknown) => {
@@ -516,6 +532,8 @@ export class PatientComponent implements OnInit {
             error,
             'Impossible d’initialiser le paiement.'
           );
+
+          this.loadPaymentByAppointment(appointmentId);
           this.cdr.detectChanges();
         }
       });
@@ -545,7 +563,10 @@ export class PatientComponent implements OnInit {
       .subscribe({
         next: (response) => {
           this.payments[appointmentId] = response.payment;
-          this.paymentMessages[appointmentId] = response.message;
+
+          this.paymentMessages[appointmentId] =
+            response.message;
+
           this.cdr.detectChanges();
         },
         error: (error: unknown) => {
@@ -553,13 +574,30 @@ export class PatientComponent implements OnInit {
             error,
             'Une erreur est survenue pendant la simulation.'
           );
+
+          this.loadPaymentByAppointment(appointmentId);
           this.cdr.detectChanges();
         }
       });
   }
 
+  getPaymentStatusLabel(status: number): string {
+    switch (status) {
+      case 0:
+        return 'En attente';
+      case 1:
+        return 'Payé';
+      case 2:
+        return 'Échoué';
+      case 3:
+        return 'Remboursé';
+      default:
+        return 'Inconnu';
+    }
+  }
+
   // ===============================
-  // CONSULTATION VIDÉO PATIENT
+  // VIDEO CONSULTATION
   // ===============================
 
   loadPatientConsultation(appointmentId: number): void {
@@ -571,20 +609,35 @@ export class PatientComponent implements OnInit {
           this.cdr.detectChanges();
         },
         error: (error: unknown) => {
-          const status =
-            typeof error === 'object' && error !== null && 'status' in error
-              ? (error as { status?: number }).status
-              : undefined;
+          const status = this.getHttpStatus(error);
 
           if (status !== 404) {
-            console.error('Erreur consultation vidéo patient :', error);
+            console.error(
+              'Erreur consultation vidéo patient :',
+              error
+            );
           }
         }
       });
   }
 
+  canJoinConsultation(appointmentId: number): boolean {
+    const consultation = this.consultations[appointmentId];
+    const payment = this.payments[appointmentId];
+
+    return !!payment &&
+      payment.status === 1 &&
+      !!consultation &&
+      consultation.status === 'InProgress' &&
+      !!consultation.meetingUrl;
+  }
+
+  isConsultationCompleted(appointmentId: number): boolean {
+    return this.consultations[appointmentId]?.status === 'Completed';
+  }
+
   // ===============================
-  // ANNULATION RENDEZ-VOUS
+  // CANCEL APPOINTMENT
   // ===============================
 
   cancelAppointment(appointment: PatientAppointment): void {
@@ -595,21 +648,23 @@ export class PatientComponent implements OnInit {
       return;
     }
 
+    if (this.isConsultationCompleted(appointment.appointmentId)) {
+      this.appointmentError =
+        'Ce rendez-vous ne peut plus être annulé : la consultation est terminée.';
+      return;
+    }
+
     const confirmed = window.confirm(
       `Voulez-vous vraiment annuler le rendez-vous avec Dr ${appointment.doctorFirstName} ${appointment.doctorLastName} ?`
     );
 
-    if (!confirmed) {
-      return;
-    }
+    if (!confirmed) return;
 
     const reason = window.prompt(
       'Veuillez saisir le motif de votre annulation :'
     );
 
-    if (reason === null) {
-      return;
-    }
+    if (reason === null) return;
 
     if (reason.trim().length > 1000) {
       this.appointmentError =
@@ -651,7 +706,7 @@ export class PatientComponent implements OnInit {
   }
 
   // ===============================
-  // AFFICHAGE DES STATUTS
+  // APPOINTMENT STATUS
   // ===============================
 
   getStatusLabel(status: string): string {
@@ -689,8 +744,15 @@ export class PatientComponent implements OnInit {
   }
 
   // ===============================
-  // MES ORDONNANCES
+  // PRESCRIPTIONS
   // ===============================
+
+  prescriptions: Prescription[] = [];
+  isLoadingPrescriptions = false;
+  prescriptionError = '';
+
+  downloadingPrescriptionId: number | null = null;
+  prescriptionDownloadError = '';
 
   loadPrescriptions(): void {
     this.isLoadingPrescriptions = true;
@@ -719,10 +781,6 @@ export class PatientComponent implements OnInit {
         }
       });
   }
-
-  // ===============================
-  // TÉLÉCHARGEMENT PDF ORDONNANCE
-  // ===============================
 
   downloadPrescriptionPdf(prescription: Prescription): void {
     if (this.downloadingPrescriptionId !== null) {
@@ -761,16 +819,10 @@ export class PatientComponent implements OnInit {
 
           this.cdr.detectChanges();
         },
-
         error: (error: unknown) => {
           console.error('Erreur téléchargement PDF :', error);
 
-          const status =
-            typeof error === 'object' &&
-            error !== null &&
-            'status' in error
-              ? (error as { status?: number }).status
-              : undefined;
+          const status = this.getHttpStatus(error);
 
           if (status === 409) {
             this.prescriptionDownloadError =
@@ -792,17 +844,18 @@ export class PatientComponent implements OnInit {
   }
 
   // ===============================
-  // NOTIFICATIONS PATIENT
+  // NOTIFICATIONS
   // ===============================
 
-  toggleNotificationPanel(): void {
-    this.isNotificationPanelOpen = !this.isNotificationPanelOpen;
+  notifications: AppNotification[] = [];
+  unreadCount = 0;
 
-    if (this.isNotificationPanelOpen) {
-      this.loadNotifications();
-      this.loadUnreadCount();
-    }
-  }
+  isLoadingNotifications = false;
+  isNotificationPanelOpen = false;
+
+  notificationError = '';
+  isMarkingAllRead = false;
+  markingNotificationId: number | null = null;
 
   loadNotifications(): void {
     this.isLoadingNotifications = true;
@@ -843,6 +896,15 @@ export class PatientComponent implements OnInit {
           console.error('Erreur chargement unread count:', error);
         }
       });
+  }
+
+  toggleNotificationPanel(): void {
+    this.isNotificationPanelOpen = !this.isNotificationPanelOpen;
+
+    if (this.isNotificationPanelOpen) {
+      this.loadNotifications();
+      this.loadUnreadCount();
+    }
   }
 
   markNotificationAsRead(notification: AppNotification): void {
@@ -912,14 +974,25 @@ export class PatientComponent implements OnInit {
   }
 
   // ===============================
-  // GESTION DES ERREURS
+  // ERROR HANDLING
   // ===============================
+
+  private getHttpStatus(error: unknown): number | undefined {
+    if (
+      typeof error === 'object' &&
+      error !== null &&
+      'status' in error
+    ) {
+      return (error as { status?: number }).status;
+    }
+
+    return undefined;
+  }
 
   private getErrorMessage(
     error: unknown,
     fallback: string
   ): string {
-
     if (
       typeof error === 'object' &&
       error !== null &&
@@ -960,5 +1033,18 @@ export class PatientComponent implements OnInit {
     }
 
     return fallback;
+  }
+
+  // ===============================
+  // INITIALIZATION
+  // ===============================
+
+  ngOnInit(): void {
+    this.loadProfile();
+    this.loadAvailableDoctors();
+    this.loadAppointments();
+    this.loadPrescriptions();
+    this.loadNotifications();
+    this.loadUnreadCount();
   }
 }

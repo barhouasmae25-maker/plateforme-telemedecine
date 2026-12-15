@@ -1,10 +1,16 @@
+
 import { CommonModule } from '@angular/common';
 import {
   HttpClient,
   HttpErrorResponse,
   HttpHeaders
 } from '@angular/common/http';
-import { Component, OnInit, inject } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  ChangeDetectorRef,
+  inject
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { TimeoutError } from 'rxjs';
@@ -51,6 +57,7 @@ interface ApprovalResponse {
 export class AdminComponent implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
+  private readonly cdr = inject(ChangeDetectorRef);
 
   private readonly apiUrl = 'http://localhost:5229/api/admin/users';
 
@@ -93,6 +100,7 @@ export class AdminComponent implements OnInit {
 
     this.isLoading = true;
     this.errorMessage = '';
+    this.cdr.markForCheck();
 
     this.http.get<AdminUser[] | UsersResponse>(this.apiUrl, {
       headers: this.getHeaders()
@@ -101,6 +109,9 @@ export class AdminComponent implements OnInit {
       timeout(15000),
       finalize(() => {
         this.isLoading = false;
+        this.cdr.markForCheck();
+
+        console.log('Chargement terminé :', this.isLoading);
       })
     )
     .subscribe({
@@ -114,6 +125,7 @@ export class AdminComponent implements OnInit {
         } else {
           this.errorMessage =
             'Le format des données retournées par le serveur est invalide.';
+          this.cdr.markForCheck();
           return;
         }
 
@@ -121,13 +133,18 @@ export class AdminComponent implements OnInit {
         this.applyFilters();
 
         console.log('Utilisateurs reçus :', this.users.length);
+
+        this.cdr.markForCheck();
       },
       error: (error: unknown) => {
         console.error('Erreur chargement utilisateurs :', error);
+
         this.errorMessage = this.getErrorMessage(
           error,
           'Impossible de charger les utilisateurs.'
         );
+
+        this.cdr.markForCheck();
       }
     });
   }
@@ -270,20 +287,19 @@ export class AdminComponent implements OnInit {
       timeout(15000),
       finalize(() => {
         this.updatingUserId = null;
+        this.cdr.markForCheck();
       })
     )
     .subscribe({
       next: response => {
         const savedStatus = response.isActive ?? newStatus;
 
-        // Mettre à jour l'utilisateur concerné dans la liste.
         this.users = this.users.map(currentUser =>
           String(currentUser.id) === String(user.id)
             ? { ...currentUser, isActive: savedStatus }
             : currentUser
         );
 
-        // Recalculer les filtres et les statistiques.
         this.applyFilters();
 
         this.successMessage =
@@ -292,15 +308,18 @@ export class AdminComponent implements OnInit {
         console.log('Réponse du backend :', response);
         console.log('Statut affiché :', savedStatus);
 
-        // Vérifier le statut enregistré en rechargeant les données.
         this.refreshUsersAfterStatusChange();
+        this.cdr.markForCheck();
       },
       error: (error: unknown) => {
         console.error('Erreur modification du compte :', error);
+
         this.errorMessage = this.getErrorMessage(
           error,
           'Impossible de modifier le statut du compte.'
         );
+
+        this.cdr.markForCheck();
       }
     });
   }
@@ -323,11 +342,10 @@ export class AdminComponent implements OnInit {
         if (result) {
           this.users = result.map(user => ({ ...user }));
           this.applyFilters();
+          this.cdr.markForCheck();
         }
       },
       error: error => {
-        // Le changement a déjà réussi ; signaler seulement
-        // l'échec de vérification si nécessaire.
         console.error('Vérification du statut impossible :', error);
       }
     });
@@ -362,6 +380,7 @@ export class AdminComponent implements OnInit {
       timeout(15000),
       finalize(() => {
         this.approvingUserId = null;
+        this.cdr.markForCheck();
       })
     )
     .subscribe({
@@ -380,13 +399,18 @@ export class AdminComponent implements OnInit {
 
         this.successMessage =
           response.message || 'Compte professionnel approuvé avec succès.';
+
+        this.cdr.markForCheck();
       },
       error: (error: unknown) => {
         console.error('Erreur approbation professionnel :', error);
+
         this.errorMessage = this.getErrorMessage(
           error,
           'Impossible d’approuver le compte professionnel.'
         );
+
+        this.cdr.markForCheck();
       }
     });
   }

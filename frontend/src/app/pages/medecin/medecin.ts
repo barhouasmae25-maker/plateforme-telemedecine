@@ -49,6 +49,10 @@ type DoctorSection =
   | 'prescriptions'
   | 'signatures';
 
+type DoctorAppointmentApiResponse = DoctorAppointment & {
+  CancellationReason?: string | null;
+};
+
 @Component({
   selector: 'app-medecin',
   standalone: true,
@@ -65,7 +69,6 @@ export class Medecin implements OnInit {
   private cdr = inject(ChangeDetectorRef);
 
   // NAVIGATION
-
   activeSection: DoctorSection = 'dashboard';
 
   setActiveSection(section: DoctorSection): void {
@@ -75,54 +78,36 @@ export class Medecin implements OnInit {
   }
 
   // DATA
-
   appointments: DoctorAppointment[] = [];
   prescriptions: Prescription[] = [];
   medicines: Medicine[] = [];
-
   consultations: Record<number, Consultation> = {};
   consultationProcessingId: number | null = null;
 
   // LOADING STATES
-
   isLoading = false;
   isPrescriptionLoading = false;
   isMedicineLoading = false;
   isSavingPrescription = false;
-
   processingId: number | null = null;
 
   // MESSAGES
-
   errorMessage = '';
   successMessage = '';
 
   // FILTERS
-
   selectedFilter = 'ALL';
 
   // PRESCRIPTION FORM
-
   showPrescriptionForm = false;
   selectedPatientId: number | null = null;
-
-  prescriptionForm = {
-    notes: '',
-    validUntil: ''
-  };
-
-  prescriptionItems: PrescriptionFormItem[] = [
-    this.createEmptyItem()
-  ];
+  prescriptionForm = { notes: '', validUntil: '' };
+  prescriptionItems: PrescriptionFormItem[] = [this.createEmptyItem()];
 
   // DIGITAL SIGNATURE
-
   signingPrescriptionId: number | null = null;
   verifyingPrescriptionId: number | null = null;
-
   signatureVerification: Record<number, SignatureVerificationResponse> = {};
-
-  // INITIALIZATION
 
   ngOnInit(): void {
     this.loadAppointments();
@@ -142,7 +127,6 @@ export class Medecin implements OnInit {
   }
 
   // MEDICINES
-
   loadMedicines(): void {
     this.isMedicineLoading = true;
 
@@ -155,10 +139,10 @@ export class Medecin implements OnInit {
         })
       )
       .subscribe({
-        next: (data) => {
+        next: data => {
           this.medicines = data;
         },
-        error: (error) => {
+        error: error => {
           console.error('Erreur chargement médicaments:', error);
 
           if (error.status === 401) {
@@ -173,7 +157,6 @@ export class Medecin implements OnInit {
   }
 
   // PATIENTS
-
   get availablePatients(): DoctorAppointment[] {
     const patients = new Map<number, DoctorAppointment>();
 
@@ -185,16 +168,13 @@ export class Medecin implements OnInit {
   }
 
   // CONFIRMED APPOINTMENTS
-
   get confirmedAppointments(): DoctorAppointment[] {
     return this.appointments.filter(
-      appointment =>
-        appointment.status?.toUpperCase() === 'CONFIRMED'
+      appointment => appointment.status?.toUpperCase() === 'CONFIRMED'
     );
   }
 
   // DATES
-
   get minimumValidDate(): string {
     const date = new Date();
     const year = date.getFullYear();
@@ -205,11 +185,8 @@ export class Medecin implements OnInit {
   }
 
   // APPOINTMENTS
-
   loadAppointments(): void {
-    if (this.isLoading) {
-      return;
-    }
+    if (this.isLoading) return;
 
     this.isLoading = true;
     this.errorMessage = '';
@@ -223,18 +200,46 @@ export class Medecin implements OnInit {
         })
       )
       .subscribe({
-        next: (data) => {
-          this.appointments = data;
+        next: data => {
+          const receivedAppointments =
+            Array.isArray(data) ? data : [];
 
+          // Normalisation du nom de la propriété :
+          // cancellationReason ou CancellationReason
+          this.appointments = receivedAppointments.map(
+            (appointment: DoctorAppointmentApiResponse) => ({
+              ...appointment,
+              cancellationReason:
+                appointment.cancellationReason ??
+                appointment.CancellationReason ??
+                null
+            })
+          );
+
+          // Vérification des données reçues depuis l'API
+          console.log('Doctor appointments API:', data);
+
+          console.log(
+            'Rendez-vous annulés:',
+            this.appointments.filter(
+              appointment =>
+                appointment.status?.toUpperCase() === 'CANCELLED'
+            )
+          );
+
+          // Chargement des téléconsultations confirmées
           this.appointments
-            .filter(appointment =>
-              appointment.status?.toUpperCase() === 'CONFIRMED'
+            .filter(
+              appointment =>
+                appointment.status?.toUpperCase() === 'CONFIRMED'
             )
             .forEach(appointment => {
               this.loadConsultation(appointment.appointmentId);
             });
+
+          this.cdr.detectChanges();
         },
-        error: (error) => {
+        error: error => {
           console.error('Erreur chargement rendez-vous:', error);
 
           if (error.name === 'TimeoutError') {
@@ -251,7 +256,6 @@ export class Medecin implements OnInit {
   }
 
   // PRESCRIPTIONS
-
   loadDoctorPrescriptions(): void {
     this.isPrescriptionLoading = true;
 
@@ -264,10 +268,10 @@ export class Medecin implements OnInit {
         })
       )
       .subscribe({
-        next: (data) => {
+        next: data => {
           this.prescriptions = data;
         },
-        error: (error) => {
+        error: error => {
           console.error('Erreur chargement ordonnances:', error);
 
           if (error.status === 401) {
@@ -280,7 +284,6 @@ export class Medecin implements OnInit {
   }
 
   // SIGN DIGITAL PRESCRIPTION
-
   signPrescription(prescription: Prescription): void {
     if (
       !prescription ||
@@ -302,9 +305,7 @@ export class Medecin implements OnInit {
       `Voulez-vous signer électroniquement l'ordonnance N° ${prescriptionId} ?`
     );
 
-    if (!confirmed) {
-      return;
-    }
+    if (!confirmed) return;
 
     this.signingPrescriptionId = prescriptionId;
     this.errorMessage = '';
@@ -321,9 +322,9 @@ export class Medecin implements OnInit {
         })
       )
       .subscribe({
-        next: (response) => {
+        next: response => {
           const index = this.prescriptions.findIndex(
-            p => p.id === prescriptionId
+            prescription => prescription.id === prescriptionId
           );
 
           if (index !== -1) {
@@ -335,6 +336,7 @@ export class Medecin implements OnInit {
           };
 
           delete updatedVerification[prescriptionId];
+
           this.signatureVerification = updatedVerification;
 
           this.successMessage =
@@ -342,7 +344,7 @@ export class Medecin implements OnInit {
 
           this.cdr.detectChanges();
         },
-        error: (error) => {
+        error: error => {
           console.error('Erreur signature ordonnance:', error);
 
           if (error.name === 'TimeoutError') {
@@ -352,12 +354,10 @@ export class Medecin implements OnInit {
           } else if (error.status === 403) {
             this.errorMessage = 'Vous ne pouvez pas signer cette ordonnance.';
           } else if (error.status === 404) {
-            this.errorMessage =
-              error.error?.message ||
+            this.errorMessage = error.error?.message ||
               'Ordonnance introuvable. Vérifiez son identifiant et la route API.';
           } else {
-            this.errorMessage =
-              error.error?.message ||
+            this.errorMessage = error.error?.message ||
               'Impossible de signer cette ordonnance.';
           }
 
@@ -367,7 +367,6 @@ export class Medecin implements OnInit {
   }
 
   // VERIFY DIGITAL SIGNATURE
-
   verifyPrescriptionSignature(prescriptionId: number): void {
     const id = Number(prescriptionId);
 
@@ -376,9 +375,7 @@ export class Medecin implements OnInit {
       return;
     }
 
-    if (this.verifyingPrescriptionId !== null) {
-      return;
-    }
+    if (this.verifyingPrescriptionId !== null) return;
 
     this.verifyingPrescriptionId = id;
     this.errorMessage = '';
@@ -389,8 +386,8 @@ export class Medecin implements OnInit {
     };
 
     delete updatedVerification[id];
-    this.signatureVerification = updatedVerification;
 
+    this.signatureVerification = updatedVerification;
     this.cdr.detectChanges();
 
     console.log('Prescription ID envoyé pour vérification:', id);
@@ -404,7 +401,7 @@ export class Medecin implements OnInit {
         })
       )
       .subscribe({
-        next: (response) => {
+        next: response => {
           this.signatureVerification = {
             ...this.signatureVerification,
             [id]: response
@@ -413,7 +410,7 @@ export class Medecin implements OnInit {
           console.log('Résultat vérification signature:', response);
           this.cdr.detectChanges();
         },
-        error: (error) => {
+        error: error => {
           console.error('Erreur vérification signature:', error);
 
           if (error.name === 'TimeoutError') {
@@ -423,8 +420,7 @@ export class Medecin implements OnInit {
           } else if (error.status === 403) {
             this.errorMessage = 'Vous ne pouvez pas vérifier cette ordonnance.';
           } else {
-            this.errorMessage =
-              error.error?.message ||
+            this.errorMessage = error.error?.message ||
               'Impossible de vérifier la signature électronique.';
           }
 
@@ -434,19 +430,12 @@ export class Medecin implements OnInit {
   }
 
   // PRESCRIPTION FORM
-
   openPrescriptionForm(): void {
     this.errorMessage = '';
     this.successMessage = '';
-
     this.showPrescriptionForm = true;
     this.selectedPatientId = null;
-
-    this.prescriptionForm = {
-      notes: '',
-      validUntil: ''
-    };
-
+    this.prescriptionForm = { notes: '', validUntil: '' };
     this.prescriptionItems = [this.createEmptyItem()];
 
     if (this.medicines.length === 0) {
@@ -496,9 +485,7 @@ export class Medecin implements OnInit {
       return;
     }
 
-    if (this.isSavingPrescription) {
-      return;
-    }
+    if (this.isSavingPrescription) return;
 
     let validUntil: string | null = null;
 
@@ -533,23 +520,18 @@ export class Medecin implements OnInit {
         })
       )
       .subscribe({
-        next: (response) => {
+        next: response => {
           this.successMessage =
             `Ordonnance N° ${response.id} créée avec succès.`;
 
           this.showPrescriptionForm = false;
-
-          this.prescriptionForm = {
-            notes: '',
-            validUntil: ''
-          };
-
+          this.prescriptionForm = { notes: '', validUntil: '' };
           this.prescriptionItems = [this.createEmptyItem()];
           this.selectedPatientId = null;
 
           this.loadDoctorPrescriptions();
         },
-        error: (error) => {
+        error: error => {
           console.error('Erreur création ordonnance:', error);
 
           if (error.name === 'TimeoutError') {
@@ -559,16 +541,14 @@ export class Medecin implements OnInit {
           } else if (error.status === 403) {
             this.errorMessage = 'Vous n’avez pas le droit de créer une ordonnance.';
           } else {
-            this.errorMessage =
-              error.error?.message ||
-              'Impossible de créer l’ordonnance.';
+            this.errorMessage = error.error?.message ||
+              'Impossible de créer une ordonnance.';
           }
         }
       });
   }
 
   // FILTERS
-
   resetFilters(): void {
     this.selectedFilter = 'ALL';
     this.errorMessage = '';
@@ -580,32 +560,38 @@ export class Medecin implements OnInit {
       return this.appointments;
     }
 
-    return this.appointments.filter(appointment =>
-      appointment.status?.toUpperCase() === this.selectedFilter
+    return this.appointments.filter(
+      appointment =>
+        appointment.status?.toUpperCase() === this.selectedFilter
     );
   }
 
   // STATISTICS
-
   get totalAppointments(): number {
     return this.appointments.length;
   }
 
   get pendingCount(): number {
-    return this.appointments.filter(a =>
-      a.status?.toUpperCase() === 'PENDING'
+    return this.appointments.filter(
+      appointment => appointment.status?.toUpperCase() === 'PENDING'
     ).length;
   }
 
   get confirmedCount(): number {
-    return this.appointments.filter(a =>
-      a.status?.toUpperCase() === 'CONFIRMED'
+    return this.appointments.filter(
+      appointment => appointment.status?.toUpperCase() === 'CONFIRMED'
     ).length;
   }
 
   get rejectedCount(): number {
-    return this.appointments.filter(a =>
-      a.status?.toUpperCase() === 'REJECTED'
+    return this.appointments.filter(
+      appointment => appointment.status?.toUpperCase() === 'REJECTED'
+    ).length;
+  }
+
+  get cancelledCount(): number {
+    return this.appointments.filter(
+      appointment => appointment.status?.toUpperCase() === 'CANCELLED'
     ).length;
   }
 
@@ -614,7 +600,6 @@ export class Medecin implements OnInit {
   }
 
   // UPDATE APPOINTMENT STATUS
-
   acceptAppointment(appointment: DoctorAppointment): void {
     this.updateStatus(appointment, 'Confirmed');
   }
@@ -624,9 +609,7 @@ export class Medecin implements OnInit {
       'Voulez-vous vraiment refuser ce rendez-vous ?'
     );
 
-    if (!confirmed) {
-      return;
-    }
+    if (!confirmed) return;
 
     this.updateStatus(appointment, 'Rejected');
   }
@@ -635,9 +618,7 @@ export class Medecin implements OnInit {
     appointment: DoctorAppointment,
     status: 'Confirmed' | 'Rejected'
   ): void {
-    if (this.processingId !== null) {
-      return;
-    }
+    if (this.processingId !== null) return;
 
     this.processingId = appointment.appointmentId;
     this.errorMessage = '';
@@ -647,70 +628,81 @@ export class Medecin implements OnInit {
       appointment.appointmentId,
       status
     )
-    .pipe(
-      timeout(15000),
-      finalize(() => {
-        this.processingId = null;
-        this.cdr.detectChanges();
-      })
-    )
-    .subscribe({
-      next: (response) => {
-        appointment.status = status;
+      .pipe(
+        timeout(15000),
+        finalize(() => {
+          this.processingId = null;
+          this.cdr.detectChanges();
+        })
+      )
+      .subscribe({
+        next: response => {
+          appointment.status = status;
 
-        this.successMessage =
-          response.message ||
-          'Statut du rendez-vous modifié avec succès.';
-      },
-      error: (error) => {
-        console.error('Erreur modification statut:', error);
+          this.successMessage = response.message ||
+            'Statut du rendez-vous modifié avec succès.';
+        },
+        error: error => {
+          console.error('Erreur modification statut:', error);
 
-        if (error.name === 'TimeoutError') {
-          this.errorMessage = 'Le serveur ne répond pas. Veuillez réessayer.';
-        } else if (error.status === 401) {
-          this.errorMessage = 'Session expirée. Veuillez vous reconnecter.';
-        } else if (error.status === 403) {
-          this.errorMessage =
-            'Vous n’avez pas le droit de modifier ce rendez-vous.';
-        } else {
-          this.errorMessage =
-            error.error?.message ||
-            'Impossible de modifier le statut du rendez-vous.';
+          if (error.name === 'TimeoutError') {
+            this.errorMessage = 'Le serveur ne répond pas. Veuillez réessayer.';
+          } else if (error.status === 401) {
+            this.errorMessage = 'Session expirée. Veuillez vous reconnecter.';
+          } else if (error.status === 403) {
+            this.errorMessage =
+              'Vous n’avez pas le droit de modifier ce rendez-vous.';
+          } else {
+            this.errorMessage = error.error?.message ||
+              'Impossible de modifier le statut du rendez-vous.';
+          }
         }
-      }
-    });
+      });
   }
 
   // STATUS DISPLAY
-
   getStatusLabel(status: string): string {
     switch (status?.toUpperCase()) {
-      case 'PENDING':
-        return 'En attente';
-      case 'CONFIRMED':
-        return 'Confirmé';
-      case 'REJECTED':
-        return 'Refusé';
-      default:
-        return status;
+      case 'PENDING': return 'En attente';
+      case 'CONFIRMED': return 'Confirmé';
+      case 'REJECTED': return 'Refusé';
+      case 'CANCELLED': return 'Annulé';
+      default: return status;
     }
   }
 
   getStatusClass(status: string): string {
     switch (status?.toUpperCase()) {
-      case 'PENDING':
-        return 'status-pending';
-      case 'CONFIRMED':
-        return 'status-confirmed';
-      case 'REJECTED':
-        return 'status-rejected';
-      default:
-        return '';
+      case 'PENDING': return 'status-pending';
+      case 'CONFIRMED': return 'status-confirmed';
+      case 'REJECTED': return 'status-rejected';
+      case 'CANCELLED': return 'status-cancelled';
+      default: return '';
+    }
+  }
+
+  // PAYMENT DISPLAY
+  getPaymentStatusLabel(status: string | null): string {
+    switch (status?.toUpperCase()) {
+      case 'PAID': return 'Payé';
+      case 'PENDING': return 'En attente';
+      case 'FAILED': return 'Échoué';
+      case 'REFUNDED': return 'Remboursé';
+      default: return 'Aucun paiement';
+    }
+  }
+
+  getPaymentStatusClass(status: string | null): string {
+    switch (status?.toUpperCase()) {
+      case 'PAID': return 'status-confirmed';
+      case 'PENDING': return 'status-pending';
+      case 'FAILED': return 'status-rejected';
+      case 'REFUNDED': return 'status-pending';
+      default: return 'status-pending';
     }
   }
 
   // DATE FORMATTING
-
   formatDate(date: string): string {
     return new Date(date).toLocaleDateString('fr-FR', {
       day: '2-digit',
@@ -727,17 +719,15 @@ export class Medecin implements OnInit {
   }
 
   // VIDEO CONSULTATION
-
   loadConsultation(appointmentId: number): void {
-    this.consultationService
-      .getForDoctor(appointmentId)
+    this.consultationService.getForDoctor(appointmentId)
       .pipe(timeout(15000))
       .subscribe({
-        next: (consultation) => {
+        next: consultation => {
           this.consultations[appointmentId] = consultation;
           this.cdr.detectChanges();
         },
-        error: (error) => {
+        error: error => {
           if (error.status !== 404) {
             console.error('Erreur récupération consultation:', error);
           }
@@ -746,16 +736,13 @@ export class Medecin implements OnInit {
   }
 
   startConsultation(appointmentId: number): void {
-    if (this.consultationProcessingId !== null) {
-      return;
-    }
+    if (this.consultationProcessingId !== null) return;
 
     this.consultationProcessingId = appointmentId;
     this.errorMessage = '';
     this.successMessage = '';
 
-    this.consultationService
-      .startConsultation(appointmentId)
+    this.consultationService.startConsultation(appointmentId)
       .pipe(
         timeout(15000),
         finalize(() => {
@@ -768,11 +755,9 @@ export class Medecin implements OnInit {
           this.consultations[appointmentId] = response.consultation;
           this.successMessage = response.message;
         },
-        error: (error) => {
+        error: error => {
           console.error('Erreur démarrage consultation:', error);
-
-          this.errorMessage =
-            error.error?.message ||
+          this.errorMessage = error.error?.message ||
             'Impossible de démarrer la consultation.';
         }
       });
@@ -783,16 +768,13 @@ export class Medecin implements OnInit {
       'Voulez-vous vraiment terminer cette consultation ?'
     );
 
-    if (!confirmed || this.consultationProcessingId !== null) {
-      return;
-    }
+    if (!confirmed || this.consultationProcessingId !== null) return;
 
     this.consultationProcessingId = appointmentId;
     this.errorMessage = '';
     this.successMessage = '';
 
-    this.consultationService
-      .endConsultation(appointmentId)
+    this.consultationService.endConsultation(appointmentId)
       .pipe(
         timeout(15000),
         finalize(() => {
@@ -805,11 +787,9 @@ export class Medecin implements OnInit {
           this.consultations[appointmentId] = response.consultation;
           this.successMessage = response.message;
         },
-        error: (error) => {
+        error: error => {
           console.error('Erreur fin consultation:', error);
-
-          this.errorMessage =
-            error.error?.message ||
+          this.errorMessage = error.error?.message ||
             'Impossible de terminer la consultation.';
         }
       });

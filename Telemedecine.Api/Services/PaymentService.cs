@@ -16,6 +16,10 @@ public class PaymentService : IPaymentService
         _context = context;
     }
 
+    // ==========================================
+    // 1. INITIATE PAYMENT
+    // ==========================================
+
     public async Task<PaymentResponse> InitiateAsync(
         int appointmentId,
         string userId)
@@ -44,8 +48,10 @@ public class PaymentService : IPaymentService
         }
 
         if (appointment.Doctor.ConsultationFee <= 0)
+        {
             throw new InvalidOperationException(
                 "Invalid consultation fee.");
+        }
 
         var payment = await _context.Payments
             .FirstOrDefaultAsync(p =>
@@ -54,13 +60,15 @@ public class PaymentService : IPaymentService
         if (payment != null)
         {
             if (payment.Status == PaymentStatus.Paid)
+            {
                 throw new InvalidOperationException(
                     "This appointment is already paid.");
+            }
 
             if (payment.Status == PaymentStatus.Pending)
                 return ToResponse(payment);
 
-            // Allow retry after a failed simulation
+            // Retry after failed payment
             payment.Status = PaymentStatus.Pending;
             payment.PaidAt = null;
             payment.CreatedAt = DateTime.UtcNow;
@@ -85,6 +93,10 @@ public class PaymentService : IPaymentService
         return ToResponse(payment);
     }
 
+    // ==========================================
+    // 2. SIMULATE PAYMENT
+    // ==========================================
+
     public async Task<PaymentResponse> SimulateAsync(
         int paymentId,
         string userId,
@@ -106,8 +118,10 @@ public class PaymentService : IPaymentService
             throw new KeyNotFoundException("Payment not found.");
 
         if (payment.Status != PaymentStatus.Pending)
+        {
             throw new InvalidOperationException(
                 "Only pending payments can be simulated.");
+        }
 
         if (success)
         {
@@ -124,6 +138,36 @@ public class PaymentService : IPaymentService
 
         return ToResponse(payment);
     }
+
+    // ==========================================
+    // 3. GET PAYMENT BY APPOINTMENT
+    // ==========================================
+
+    public async Task<PaymentResponse?> GetByAppointmentAsync(
+        int appointmentId,
+        string userId)
+    {
+        var patient = await _context.Patients
+            .FirstOrDefaultAsync(p => p.UserId == userId);
+
+        if (patient == null)
+            throw new KeyNotFoundException("Patient not found.");
+
+        var payment = await _context.Payments
+            .Include(p => p.Appointment)
+            .FirstOrDefaultAsync(p =>
+                p.AppointmentId == appointmentId &&
+                p.Appointment.PatientId == patient.Id);
+
+        if (payment == null)
+            return null;
+
+        return ToResponse(payment);
+    }
+
+    // ==========================================
+    // 4. MAP PAYMENT RESPONSE
+    // ==========================================
 
     private static PaymentResponse ToResponse(Payment payment)
     {

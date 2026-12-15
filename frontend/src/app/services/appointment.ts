@@ -52,7 +52,14 @@ export interface DoctorAppointment {
   endAt: string;
   reason: string | null;
   status: string;
+  cancellationReason: string | null;
   createdAt: string;
+
+  // PAYMENT INFORMATION
+  paymentStatus: string | null;
+  paymentAmount: number | null;
+  paymentCurrency: string | null;
+  paidAt: string | null;
 }
 
 // ===============================
@@ -99,7 +106,9 @@ export class AppointmentService {
     });
   }
 
+  // ===============================
   // PATIENT METHODS
+  // ===============================
 
   getAvailableDoctors(): Observable<AvailableDoctor[]> {
     return this.http.get<AvailableDoctor[]>(
@@ -136,7 +145,9 @@ export class AppointmentService {
     );
   }
 
+  // ===============================
   // DOCTOR METHODS
+  // ===============================
 
   getDoctorAppointments(): Observable<DoctorAppointment[]> {
     return this.http.get<DoctorAppointment[]>(
